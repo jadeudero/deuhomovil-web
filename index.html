@@ -62,6 +62,14 @@ input[type=text],input[type=password],textarea{width:100%;font:16px inherit;padd
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 70px);background:#222;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:9;max-width:90vw}
 .warn{color:var(--bad)}.ok{color:var(--good)}
 .hidden{display:none}
+.viewer{position:fixed;inset:0;z-index:20;background:#4a4a4a;display:flex;flex-direction:column}
+.vbar{display:flex;align-items:center;gap:6px;background:var(--brand);color:#fff;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px}
+.vbar button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:8px;min-width:44px;min-height:40px;font:600 18px inherit}
+.vbar .vt{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vbody{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:4px}
+.vpg{position:relative;margin:0 auto 6px;background:#fff}.vpg canvas{display:block}
+.vpg span{position:absolute;right:6px;bottom:4px;font-size:11px;color:#888}
+.vmsg{color:#fff;text-align:center;padding:40px 20px;font-size:16px}
 </style>
 </head>
 <body>
@@ -81,7 +89,7 @@ input[type=text],input[type=password],textarea{width:100%;font:16px inherit;padd
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 24;
+const WEBV = 25;
 (async () => { try {
   const r = await fetch('version.txt?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
   const v = parseInt(await r.text()); const k = 'dhmUpd' + v;
@@ -128,16 +136,20 @@ function connect() {
     const opt = { clientId: 'dhm-web-' + rid(), reconnectPeriod: 8000, connectTimeout: 12000 };
     if (cfg.m === 'custom' && cfg.u) { opt.username = cfg.u; opt.password = cfg.p; }
     const c = mqtt.connect(url, opt);
-    c.on('connect', () => { okSet.add(url); if (!st) setConn('Servidor ✔, esperando a la autocaravana…'); c.subscribe([`${base()}/state`, `${base()}/online`, `${base()}/resp`]); if (okSet.size === 1) { live(); askHistory(); } });
+    c.on('connect', () => { okSet.add(url); if (!st) setConn('Servidor ✔, esperando a la autocaravana…'); c.subscribe([`${base()}/state`, `${base()}/online`, `${base()}/resp`, `${base()}/fdown`]); if (okSet.size === 1) { live(); askHistory(); } });
     c.on('close', () => { okSet.delete(url); if (!okSet.size) setConn('Sin conexión'); });
     c.on('error', () => {});
     c.on('message', async (topic, msg) => {
+      if (topic.endsWith('/fdown')) return onChunk(msg);   // trozo binario de un manual
       const t = msg.toString();
       if (topic.endsWith('/online')) { online = t === '1'; setConn(); return; }
       const plain = await dec(t); if (!plain) return;      // no es nuestro / clave distinta
       let o; try { o = JSON.parse(plain); } catch (e) { return; }
-      if (topic.endsWith('/state')) { if (o.t < lastT) return; lastT = o.t; st = o; st.recv = Date.now(); setConn(); if (!(editing && tab === 5)) render(); }
+      if (topic.endsWith('/state')) { if (o.t < lastT) return; lastT = o.t; st = o; st.recv = Date.now(); setConn(); if (!(editing && tab === 5) && tab !== 6) render(); else if (tab === 6) setConn(); }
       else if (o.type === 'history') { if (hist && hist.req === o.req) return; hist = o; if (tab === 1 || tab === 2) render(); }
+      else if (o.type === 'putAck') { if (upWait[o.up]) upWait[o.up](o); }
+      else if (o.type === 'fileErr') { const d = dl[o.req]; if (d && !d.done) { d.done = true; d.reqs.forEach(x => delete dl[x]); d.reject(new Error(o.msg)); } }
+      else if (o.type === 'putErr') toast('Error al guardar el manual: ' + o.msg);
       else if (o.req && pending[o.req]) { pending[o.req](o); delete pending[o.req]; }
     });
     clients.push(c);
@@ -153,9 +165,9 @@ function setConn(txt) {
 async function send(cmd, cb) {
   const live_ = clients.filter(c => c.connected);
   if (!live_.length) { toast('Sin conexión con el servidor'); return; }
-  const viewOnly = cmd.op === 'live' || cmd.op === 'history';
+  const viewOnly = ['live', 'history', 'manuals', 'manualGet'].includes(cmd.op);
   if (!viewOnly && !canCtl()) { toast('Tu código es de solo ver'); return; }
-  cmd.req = rid(); cmd.ts = Date.now(); if (cb) pending[cmd.req] = cb;
+  cmd.req = cmd.req || rid(); cmd.ts = Date.now(); if (cb) pending[cmd.req] = cb;
   const payload = await enc(JSON.stringify(cmd), viewOnly ? cfg.k : cfg.c);
   live_.forEach(c => c.publish(`${base()}/cmd`, payload));
 }
@@ -177,7 +189,7 @@ function render() {
   const m = $('#main');
   if (!cfg) return setup();
   if (!st) { m.innerHTML = `<div class="card"><h2>Esperando datos…</h2><p class="sub">Si no aparecen en un minuto: comprueba en el Samsung que el acceso remoto está activado y conectado, y que el código pegado es el último (si generaste una clave nueva, cópialo otra vez).</p><button class="btn alt" id="reset">Cambiar código de acceso</button></div>`; $('#reset').onclick = () => { clearHash(); save(null); render(); }; return; }
-  const v = [summary, battery, solar, climate, relays, rules][tab]();
+  const v = [summary, battery, solar, climate, relays, rules, manualsPage][tab]();
   m.innerHTML = v;
   bind();
 }
@@ -197,7 +209,8 @@ function summary() {
   if (!canCtl()) h += `<div class="sub" style="padding:0 6px 12px">👁 Código de solo ver: puedes consultar todo pero no cambiar nada.</div>`;
   if (st.sensors && st.sensors.length) h += `<div class="card"><h2>🌡️ Clima</h2>${st.sensors.map(x => `<div class="row"><span>${esc(x.name)}</span><b>${x.temp != null ? f(x.temp) + ' °C' : '–'}${x.hum != null ? ' · ' + f(x.hum, 0) + '%' : ''}</b></div>`).join('')}</div>`;
   h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i] && chOk(d, i)); const unk = d.names.filter((_, i) => !chOk(d, i)).length; return `<div class="row"><span><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> ${esc(d.name)}</span><span class="sub">${unk === d.names.length ? '<span class="warn">estado sin confirmar</span>' : (on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado') + (unk ? ` <span class="warn">(${unk} sin confirmar)</span>` : '')}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.24</div>`;
+  h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.25</div>`;
   return h;
 }
 
@@ -404,6 +417,8 @@ function bind() {
   });
   document.querySelectorAll('[data-h]').forEach(el => el.onclick = () => { histH = +el.dataset.h; hist = null; render(); askHistory(); });
   const rs = $('#reset'); if (rs) rs.onclick = () => { if (confirm('¿Olvidar el código de acceso de este iPhone?')) { clearHash(); save(null); location.reload(); } };
+  const tm = $('#toman'); if (tm) tm.onclick = () => { tab = 6; nav(); render(); scrollTo(0, 0); loadManuals(); };
+  if (tab === 6) bindManuals();
   const rr = $('#rref'); if (rr) rr.onclick = () => { send({ op: 'refresh' }); toast('Actualizando…'); };
   document.querySelectorAll('[data-new]').forEach(el => el.onclick = () => { editing = newRule(el.dataset.new); render(); scrollTo(0, 0); });
   document.querySelectorAll('[data-redit]').forEach(el => el.onclick = () => { editing = Object.assign({}, st.rules[+el.dataset.redit].raw); render(); scrollTo(0, 0); });
@@ -465,6 +480,297 @@ function drawOne(c, T) {
     s += `<line x1="${x(sel)}" x2="${x(sel)}" y1="${TOP}" y2="${B}" stroke="var(--ink)"/>`;
     if (bi >= 0 && bd < gap) { const v = c.vals[bi]; s += `<circle cx="${x(T[bi])}" cy="${y(v)}" r="5" fill="${c.div && v < 0 ? 'var(--neg)' : c.col}" stroke="var(--card)" stroke-width="2"/>`; c.r.textContent = `${fmtT(T[bi])}  ${f(v, c.dec)} ${c.unit}`; } else c.r.textContent = `${fmtT(sel)}  sin dato`; }
   c.svg.innerHTML = s;
+}
+
+// ---------- manuales (ver, subir, editar, borrar) ----------
+// Los ficheros viajan en trozos binarios cifrados: base/fdown (Samsung→iPhone) y base/fup (iPhone→Samsung, clave «mandar»).
+// Cada manual descargado se guarda en este iPhone (IndexedDB) y no se vuelve a descargar.
+const CH = 65536;
+let mans = null, manQ = '', manSel = null, manEdit = null, manPick = null, manBusy = '', cachedKeys = new Set();
+const dl = {}, upWait = {};
+const ckey = m => m.id + ':' + m.size;
+const mIcon = m => m.mime === 'application/pdf' || m.ext === 'pdf' ? '📕' : (m.mime || '').startsWith('image/') ? '🖼' : '📄';
+const mType = m => m.mime === 'application/pdf' || m.ext === 'pdf' ? 'PDF' : (m.mime || '').startsWith('image/') ? 'Imagen' : String(m.ext || '').toUpperCase();
+const mSize = b => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024 | 0) + ' KB' : f(b / 1048576, 1) + ' MB';
+const fileName = m => (m.name || 'documento').replace(/[\\/:*?"<>|]/g, '_') + (m.ext ? '.' + m.ext : '');
+
+// --- copia local en el iPhone ---
+let idbP = null;
+function idb() { return idbP || (idbP = new Promise((res, rej) => { const r = indexedDB.open('deuho', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => res(r.result); r.onerror = () => { idbP = null; rej(r.error); }; })); }
+async function idbDo(mode, fn) { try { const db = await idb(); return await new Promise(r => { const tx = db.transaction('files', mode); const q = fn(tx.objectStore('files')); q.onsuccess = () => r(q.result); q.onerror = () => r(null); }); } catch (e) { return null; } }
+const idbGet = k => idbDo('readonly', s => s.get(k));
+const idbPut = (k, v) => idbDo('readwrite', s => s.put(v, k));
+const idbDel = k => idbDo('readwrite', s => s.delete(k));
+const idbKeys = () => idbDo('readonly', s => s.getAllKeys());
+
+function loadManuals() {
+  manBusy = 'Cargando lista…'; renderManList();
+  send({ op: 'manuals' }, async r => {
+    mans = r; manBusy = '';
+    const keys = (await idbKeys()) || []; cachedKeys = new Set(keys);
+    // copias de manuales que ya no existen o han cambiado: fuera
+    const valid = new Set((r.list || []).map(ckey)); keys.forEach(k => { if (!valid.has(k)) idbDel(k); });
+    renderManList();
+  });
+  setTimeout(() => { if (manBusy === 'Cargando lista…') { manBusy = 'Sin respuesta de la autocaravana. Vuelve a intentarlo.'; renderManList(); } }, 15000);
+}
+
+// --- descarga por trozos ---
+async function onChunk(buf) {
+  if (!cfg) return;
+  const u = new Uint8Array(buf); let p;
+  try { p = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, await getKey(cfg.k), u.slice(12))); } catch (e) { return; }
+  const hl = (p[0] << 8) | p[1]; let h; try { h = JSON.parse(new TextDecoder().decode(p.subarray(2, 2 + hl))); } catch (e) { return; }
+  const d = dl[h.req]; if (!d || d.done) return;
+  d.n = h.n; d.size = h.size; d.last = Date.now();
+  if (!d.parts[h.i]) { d.parts[h.i] = p.slice(2 + hl); d.got++; }
+  if (d.onProg) d.onProg(d.got / d.n);
+  if (d.got === d.n) {
+    d.done = true; const out = new Uint8Array(d.size); let o = 0;
+    for (const part of d.parts) { out.set(part, o); o += part.length; }
+    d.reqs.forEach(q => delete dl[q]);
+    if (o !== d.size) d.reject(new Error('el fichero llegó incompleto')); else d.resolve(out.buffer);
+  }
+}
+function getManual(m, onProg) {
+  return new Promise((resolve, reject) => {
+    const d = { m, n: 0, size: 0, parts: [], got: 0, last: Date.now(), tries: 0, reqs: [], resolve, reject, onProg };
+    const ask = only => { const req = rid(); d.reqs.push(req); dl[req] = d; d.last = Date.now(); send(Object.assign({ op: 'manualGet', id: m.id, req }, only ? { only } : {})); };
+    d.ask = ask; ask(null);
+  });
+}
+setInterval(() => {   // reintentos: trozos que no llegan en 12 s se vuelven a pedir
+  const seen = new Set();
+  for (const q in dl) { const d = dl[q]; if (seen.has(d) || d.done) continue; seen.add(d);
+    if (Date.now() - d.last < 12000) continue;
+    if (++d.tries > 4) { d.done = true; d.reqs.forEach(x => delete dl[x]); d.reject(new Error('la autocaravana no responde')); continue; }
+    if (!d.n) d.ask(null); else { const miss = []; for (let i = 0; i < d.n && miss.length < 300; i++) if (!d.parts[i]) miss.push(i); d.ask(miss); }
+  }
+}, 3000);
+
+async function manualData(m, onProg) {
+  const c = await idbGet(ckey(m)); if (c) return c;
+  const buf = await getManual(m, onProg);
+  await idbPut(ckey(m), buf); cachedKeys.add(ckey(m));
+  return buf;
+}
+
+// --- subida por trozos (con confirmación de cada uno) ---
+async function uploadFile(file, name, equip, onProg) {
+  if (file.size > 60 * 1048576) throw new Error('máximo 60 MB por fichero');
+  const up = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  const n = Math.max(1, Math.ceil(file.size / CH));
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const acked = new Set(); let doneId = null; upWait[up] = o => { acked.add(o.i); if (o.done) doneId = o.done; };
+  let ci = 0; const sentAt = {}, tries = {};
+  const sendChunk = async i => {
+    const head = new TextEncoder().encode(JSON.stringify({ up, i, n, size: file.size, name, equip, orig: file.name, mime: file.type || '', ts: Date.now() }));
+    const data = buf.subarray(i * CH, Math.min(file.size, (i + 1) * CH));
+    const p = new Uint8Array(2 + head.length + data.length); p[0] = head.length >> 8; p[1] = head.length & 255; p.set(head, 2); p.set(data, 2 + head.length);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await getKey(cfg.c), p));
+    const o = new Uint8Array(12 + c.length); o.set(iv); o.set(c, 12);
+    const cl = clients.filter(x => x.connected); if (!cl.length) throw new Error('sin conexión');
+    // por UN solo servidor (si no confirma, se prueba con el siguiente)
+    cl[ci % cl.length].publish(`${base()}/fup`, typeof Buffer !== 'undefined' ? Buffer.from(o) : o, { qos: 0 });
+    sentAt[i] = Date.now();
+  };
+  try {
+    let next = 0;
+    while (acked.size < n) {
+      const inflight = Object.keys(sentAt).filter(i => !acked.has(+i)).length;
+      if (next < n && inflight < 6) { await sendChunk(next++); continue; }
+      for (const k in sentAt) { const i = +k;
+        if (!acked.has(i) && Date.now() - sentAt[i] > 12000) {
+          if ((tries[i] = (tries[i] || 0) + 1) > 4) throw new Error('la autocaravana no confirma la subida');
+          ci++; await sendChunk(i);
+        } }
+      onProg(acked.size / n);
+      await new Promise(r => setTimeout(r, 100));
+    }
+    for (let w = 0; !doneId && w < 150; w++) await new Promise(r => setTimeout(r, 100));
+    onProg(1);
+    return doneId;
+  } finally { delete upWait[up]; }
+}
+
+// --- pantalla ---
+function manualsPage() {
+  let h = `<button class="btn alt" id="mback" style="margin-bottom:12px">← Volver</button><div class="card"><h2>📚 Manuales de los equipos</h2>`;
+  if (canCtl()) h += `<label class="btn" style="display:block;text-align:center;margin:6px 0 10px">+ Subir manual (PDF, foto, documento…)<input type="file" id="mfile" multiple style="display:none"></label>`;
+  h += `<div id="mup"></div><input type="text" id="mq" placeholder="Buscar…" value="${esc(manQ)}" autocomplete="off"><div id="mlist"></div></div>`;
+  h += `<div class="sub" style="padding:0 6px 12px">Toca un manual para abrirlo. La primera vez se descarga del móvil de la autocaravana (gasta sus datos); después queda guardado en este iPhone.${canCtl() ? '' : ' Tu código es de solo ver: para subir, cambiar o borrar manuales hace falta el de control total.'}</div>`;
+  return h;
+}
+function equipList() { const s = new Set((mans && mans.equips) || []); return `<datalist id="mequips">${[...s].map(e => `<option value="${esc(e)}">`).join('')}</datalist>`; }
+function renderUps() {
+  const el = $('#mup'); if (!el) return;
+  if (!manPick) { el.innerHTML = ''; return; }
+  const p = manPick;
+  if (p.state === 'form') {
+    el.innerHTML = `<div class="card" style="background:var(--bg)">${equipList()}
+      ${p.files.length === 1 ? `<div class="fld"><label>Nombre</label><input type="text" id="mupname" value="${esc(p.files[0].name.replace(/\.[^.]+$/, ''))}"></div>` : `<div class="sub">${p.files.length} ficheros: se guardan con su nombre de fichero.</div>`}
+      <div class="fld"><label>Equipo (Truma, frigorífico, radio…)</label><input type="text" id="mupequip" list="mequips" placeholder="Elige o escribe" autocomplete="off"></div>
+      <div class="sub">${p.files.map(x => esc(x.name) + ' · ' + mSize(x.size)).join('<br>')}</div>
+      <div class="acts"><button class="btn" id="mupgo">Subir</button><button class="btn alt" id="mupno">Cancelar</button></div></div>`;
+    $('#mupno').onclick = () => { manPick = null; renderUps(); };
+    $('#mupgo').onclick = () => startUpload();
+  } else {
+    el.innerHTML = `<div class="card" style="background:var(--bg)"><b>${esc(p.msg)}</b><div style="height:8px;background:var(--line);border-radius:4px;margin-top:8px"><div style="height:100%;width:${(p.prog * 100) | 0}%;background:var(--good);border-radius:4px"></div></div></div>`;
+  }
+}
+async function startUpload() {
+  const p = manPick; const single = p.files.length === 1;
+  const name = single ? ($('#mupname').value.trim()) : ''; const equip = $('#mupequip').value.trim() || 'Otros';
+  p.state = 'up'; let ok = 0;
+  for (let k = 0; k < p.files.length; k++) {
+    const file = p.files[k];
+    p.msg = `Subiendo ${p.files.length > 1 ? (k + 1) + '/' + p.files.length + ' ' : ''}«${file.name}»…`; p.prog = 0; renderUps();
+    try { await uploadFile(file, single ? name : '', equip, x => { p.prog = x; renderUps(); }); ok++; }
+    catch (e) { toast(`No se ha podido subir «${file.name}»: ${e.message}`); }
+  }
+  manPick = null; renderUps();
+  if (ok) toast(`Subido${ok > 1 ? 's ' + ok + ' manuales' : ''} ✔`);
+  loadManuals();
+}
+function renderManList() {
+  const el = $('#mlist'); if (!el) return;
+  if (manBusy) { el.innerHTML = `<div class="sub" style="padding:8px 0">${esc(manBusy)}</div>`; return; }
+  if (!mans) { el.innerHTML = ''; return; }
+  const q = manQ.trim().toLowerCase();
+  const all = mans.list || [], list = all.filter(m => !q || (m.name + ' ' + m.equip).toLowerCase().includes(q));
+  if (!all.length) { el.innerHTML = `<div class="sub" style="padding:8px 0">Todavía no hay manuales guardados.</div>`; return; }
+  if (!list.length) { el.innerHTML = `<div class="sub" style="padding:8px 0">Nada coincide con la búsqueda.</div>`; return; }
+  const groups = {}; list.forEach(m => (groups[m.equip] = groups[m.equip] || []).push(m));
+  let h = `<div class="sub">${all.length} documento(s) · ${mSize(all.reduce((a, m) => a + m.size, 0))}</div>`;
+  for (const g of Object.keys(groups).sort((a, b) => a.localeCompare(b, 'es'))) {
+    h += `<h2 style="margin-top:14px">${esc(g)}</h2>`;
+    for (const m of groups[g].sort((a, b) => a.name.localeCompare(b.name, 'es'))) {
+      const here = cachedKeys.has(ckey(m));
+      h += `<div class="row" style="align-items:flex-start"><div data-mopen="${esc(m.id)}" style="flex:1;cursor:pointer"><div style="font-size:16px">${mIcon(m)} ${esc(m.name)}</div>
+        <div class="sub">${mType(m)} · ${mSize(m.size)} · ${new Date(m.added).toLocaleDateString('es-ES')}${here ? ' · <span class="ok">✔ en este iPhone</span>' : ''}</div></div>
+        <button class="btn alt" data-mmore="${esc(m.id)}" style="min-height:36px;padding:6px 12px">⋯</button></div>`;
+      if (manSel === m.id) {
+        if (manEdit === m.id) h += `<div class="card" style="background:var(--bg)">${equipList()}<div class="fld"><label>Nombre</label><input type="text" id="medname" value="${esc(m.name)}"></div>
+          <div class="fld"><label>Equipo</label><input type="text" id="medequip" list="mequips" value="${esc(m.equip)}" autocomplete="off"></div>
+          <div class="acts"><button class="btn" data-medsave="${esc(m.id)}">Guardar</button><button class="btn alt" data-medno="1">Cancelar</button></div></div>`;
+        else h += `<div class="acts" style="flex-wrap:wrap;margin-bottom:8px"><button class="btn alt" data-mopen="${esc(m.id)}">Abrir</button><button class="btn alt" data-mshare="${esc(m.id)}">Compartir / guardar</button>
+          ${canCtl() ? `<button class="btn alt" data-medit="${esc(m.id)}">Cambiar nombre o equipo</button><button class="btn alt" data-mdel="${esc(m.id)}" style="color:var(--bad)">Borrar</button>` : ''}
+          ${here ? `<button class="btn alt" data-mforget="${esc(m.id)}">Quitar copia de este iPhone</button>` : ''}</div>`;
+      }
+    }
+  }
+  el.innerHTML = h;
+  const byId = id => (mans.list || []).find(m => m.id === id);
+  el.querySelectorAll('[data-mopen]').forEach(b => b.onclick = () => { const m = byId(b.dataset.mopen); if (m) openManual(m); });
+  el.querySelectorAll('[data-mmore]').forEach(b => b.onclick = () => { manSel = manSel === b.dataset.mmore ? null : b.dataset.mmore; manEdit = null; renderManList(); });
+  el.querySelectorAll('[data-mshare]').forEach(b => b.onclick = async () => { const m = byId(b.dataset.mshare); if (!m) return;
+    try { const buf = await withProgress(m, b); shareFile(buf, m); } catch (e) { toast('Error: ' + e.message); } });
+  el.querySelectorAll('[data-medit]').forEach(b => b.onclick = () => { manEdit = b.dataset.medit; renderManList(); });
+  el.querySelectorAll('[data-medno]').forEach(b => b.onclick = () => { manEdit = null; renderManList(); });
+  el.querySelectorAll('[data-medsave]').forEach(b => b.onclick = () => { b.disabled = true;
+    send({ op: 'manualEdit', id: b.dataset.medsave, name: $('#medname').value.trim(), equip: $('#medequip').value.trim() }, r => { toast(r.ok ? 'Guardado ✔' : 'Error: ' + r.msg); manEdit = null; manSel = null; loadManuals(); }); });
+  el.querySelectorAll('[data-mdel]').forEach(b => b.onclick = () => { const m = byId(b.dataset.mdel);
+    if (m && confirm(`¿Borrar «${m.name}»? Se borra del móvil de la autocaravana y deja de estar para todos.`))
+      send({ op: 'manualDel', id: m.id }, r => { toast(r.ok ? 'Borrado ✔' : 'Error: ' + r.msg); idbDel(ckey(m)); manSel = null; loadManuals(); }); });
+  el.querySelectorAll('[data-mforget]').forEach(b => b.onclick = async () => { const m = byId(b.dataset.mforget); if (!m) return; await idbDel(ckey(m)); cachedKeys.delete(ckey(m)); renderManList(); });
+}
+async function withProgress(m, btn) {
+  const t = btn ? btn.textContent : '';
+  try { return await manualData(m, x => { if (btn) btn.textContent = `Descargando ${(x * 100) | 0} %`; }); }
+  finally { if (btn) btn.textContent = t; }
+}
+async function shareFile(buf, m) {
+  const file = new File([buf], fileName(m), { type: m.mime || 'application/octet-stream' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: m.name }); } catch (e) {} return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = fileName(m); document.body.appendChild(a); a.click(); a.remove();
+}
+
+// --- visor ---
+let pdfjsP = null;
+function loadPdfjs() {
+  return pdfjsP || (pdfjsP = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = 'pdfjs/pdf.min.js';
+    s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdfjs/pdf.worker.min.js'; res(window.pdfjsLib); };
+    s.onerror = () => { pdfjsP = null; rej(new Error('no se pudo cargar el visor de PDF (¿sin internet?)')); };
+    document.head.appendChild(s);
+  }));
+}
+let viewer = null;
+async function openManual(m) {
+  closeViewer();
+  const v = document.createElement('div'); v.className = 'viewer';
+  v.innerHTML = `<div class="vbar"><button id="vclose">✕</button><span class="vt">${esc(m.name)}</span><button id="vzm">−</button><button id="vzp">+</button><button id="vshare">⬆︎</button></div><div class="vbody" id="vbody"><div class="vmsg" id="vmsg">Abriendo…</div></div>`;
+  document.body.appendChild(v); document.body.style.overflow = 'hidden';
+  viewer = { m, z: 1, buf: null, doc: null, obs: null, url: null, el: v };
+  const me = viewer;
+  $('#vclose').onclick = closeViewer;
+  $('#vshare').onclick = () => { if (me.buf) shareFile(me.buf, m); };
+  $('#vzm').onclick = () => zoom(-0.5); $('#vzp').onclick = () => zoom(0.5);
+  try {
+    me.buf = await manualData(m, x => { const e = $('#vmsg'); if (e && viewer === me) e.textContent = `Descargando del móvil de la autocaravana… ${(x * 100) | 0} %`; });
+    if (viewer !== me) return;
+    renderManList();
+    const isPdf = m.mime === 'application/pdf' || m.ext === 'pdf';
+    if (isPdf) {
+      $('#vmsg').textContent = 'Preparando…';
+      const lib = await loadPdfjs();
+      me.doc = await lib.getDocument({ data: new Uint8Array(me.buf.slice(0)) }).promise;
+      if (viewer !== me) return;
+      const p1 = await me.doc.getPage(1); me.ratio = p1.getViewport({ scale: 1 }).height / p1.getViewport({ scale: 1 }).width;
+      layoutPdf();
+    } else if ((m.mime || '').startsWith('image/')) {
+      me.url = URL.createObjectURL(new Blob([me.buf], { type: m.mime }));
+      $('#vbody').innerHTML = `<img id="vimg" src="${me.url}" style="display:block;width:100%;background:#fff">`;
+    } else {
+      $('#vbody').innerHTML = `<div class="vmsg">Este tipo de fichero (${esc(mType(m))}) no se puede ver aquí.<br><br><button class="btn" id="vsh2">Abrir con otra app / guardar en Archivos</button></div>`;
+      $('#vsh2').onclick = () => shareFile(me.buf, m);
+    }
+  } catch (e) { const el = $('#vmsg'); if (el) el.textContent = 'No se ha podido abrir: ' + e.message; }
+}
+function layoutPdf() {
+  const me = viewer; if (!me || !me.doc) return;
+  if (me.obs) me.obs.disconnect();
+  const body = $('#vbody'); const W = body.clientWidth * me.z - 8;
+  let h = ''; for (let i = 1; i <= me.doc.numPages; i++) h += `<div class="vpg" data-p="${i}" style="width:${W}px;height:${W * me.ratio}px"><canvas></canvas><span>${i}/${me.doc.numPages}</span></div>`;
+  body.innerHTML = h;
+  me.obs = new IntersectionObserver(es => es.forEach(e => {
+    const d = e.target;
+    if (e.isIntersecting) { if (!d.dataset.r) { d.dataset.r = '1'; renderPage(me, d, W); } }
+    else if (d.dataset.r === '2') { const c = d.querySelector('canvas'); c.width = 0; c.height = 0; d.dataset.r = ''; }   // libera memoria
+  }), { root: body, rootMargin: '1200px 0px' });
+  body.querySelectorAll('.vpg').forEach(d => me.obs.observe(d));
+}
+async function renderPage(me, d, W) {
+  try {
+    const page = await me.doc.getPage(+d.dataset.p); if (viewer !== me) return;
+    const v1 = page.getViewport({ scale: 1 });
+    let dpr = Math.min(2, window.devicePixelRatio || 1); const sc = W / v1.width;
+    while (v1.width * sc * dpr * v1.height * sc * dpr > 6e6 && dpr > 0.6) dpr -= 0.25;   // límite de memoria del iPhone
+    const vp = page.getViewport({ scale: sc * dpr }); const c = d.querySelector('canvas');
+    c.width = vp.width | 0; c.height = vp.height | 0; c.style.width = W + 'px'; c.style.height = (vp.height / dpr) + 'px';
+    d.style.height = (vp.height / dpr) + 'px';
+    await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    if (d.dataset.r === '1') d.dataset.r = '2';
+  } catch (e) { d.dataset.r = ''; }
+}
+function zoom(dz) {
+  const me = viewer; if (!me) return;
+  const body = $('#vbody'); const rel = body.scrollTop / (body.scrollHeight || 1);
+  me.z = Math.min(3, Math.max(1, me.z + dz));
+  if (me.doc) { layoutPdf(); body.scrollTop = rel * body.scrollHeight; }
+  const im = $('#vimg'); if (im) im.style.width = (me.z * 100) + '%';
+}
+function closeViewer() {
+  if (!viewer) return;
+  if (viewer.obs) viewer.obs.disconnect(); if (viewer.doc) viewer.doc.destroy(); if (viewer.url) URL.revokeObjectURL(viewer.url);
+  viewer.el.remove(); viewer = null; document.body.style.overflow = '';
+}
+function bindManuals() {
+  const bk = $('#mback'); if (bk) bk.onclick = () => { tab = 0; nav(); render(); scrollTo(0, 0); };
+  const q = $('#mq'); if (q) q.oninput = () => { manQ = q.value; renderManList(); };
+  const fi = $('#mfile'); if (fi) fi.onchange = () => { if (!fi.files.length) return; manPick = { state: 'form', files: [...fi.files] }; fi.value = ''; renderUps(); };
+  renderUps(); renderManList();
 }
 
 load(); nav(); render(); if (cfg) connect();
