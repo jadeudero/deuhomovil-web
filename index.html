@@ -84,7 +84,14 @@ const f = (v, d = 1) => (v == null || isNaN(v)) ? '–' : Number(v).toFixed(d).r
 const TABS = ['Resumen', 'Batería', 'Solar', 'Clima', 'Relés', 'Reglas'];
 let tab = 0, st = null, online = null, cfg = null, hist = null, histH = 24, sel = null, pending = {};
 
-function load() { try { cfg = JSON.parse(localStorage.getItem('deuho_cfg') || 'null'); } catch (e) { cfg = null; } }
+function load() {
+  try { cfg = JSON.parse(localStorage.getItem('deuho_cfg') || 'null'); } catch (e) { cfg = null; }
+  // QR del Samsung: https://…/#DEUHO:… (lo que va tras # no sale del iPhone: no llega a GitHub).
+  // Se deja en la dirección para que «Añadir a pantalla de inicio» lo conserve (iOS no comparte el almacenamiento con Safari).
+  const hm = decodeURIComponent(location.hash || '').match(/DEUHO:([A-Za-z0-9+/=]+)/);
+  if (hm) { try { const c = JSON.parse(atob(hm[1])); if (c.id && c.k) save(c); } catch (e) {} }
+}
+function clearHash() { if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
 function save(c) { try { localStorage.setItem('deuho_cfg', JSON.stringify(c)); } catch (e) {} cfg = c; }
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3500); }
 function ago(t) { if (!t) return ''; const s = Math.max(0, (Date.now() - t) / 1000 | 0); return s < 60 ? `hace ${s} s` : s < 3600 ? `hace ${s / 60 | 0} min` : s < 86400 ? `hace ${s / 3600 | 0} h` : `hace ${s / 86400 | 0} d`; }
@@ -158,7 +165,7 @@ function socColor(s, old) { return old ? 'var(--ink2)' : s < 20 ? 'var(--bad)' :
 function render() {
   const m = $('#main');
   if (!cfg) return setup();
-  if (!st) { m.innerHTML = `<div class="card"><h2>Esperando datos…</h2><p class="sub">Si no aparecen en un minuto: comprueba en el Samsung que el acceso remoto está activado y conectado, y que el código pegado es el último (si generaste una clave nueva, cópialo otra vez).</p><button class="btn alt" id="reset">Cambiar código de acceso</button></div>`; $('#reset').onclick = () => { save(null); render(); }; return; }
+  if (!st) { m.innerHTML = `<div class="card"><h2>Esperando datos…</h2><p class="sub">Si no aparecen en un minuto: comprueba en el Samsung que el acceso remoto está activado y conectado, y que el código pegado es el último (si generaste una clave nueva, cópialo otra vez).</p><button class="btn alt" id="reset">Cambiar código de acceso</button></div>`; $('#reset').onclick = () => { clearHash(); save(null); render(); }; return; }
   const v = [summary, battery, solar, climate, relays, rules][tab]();
   m.innerHTML = v;
   bind();
@@ -179,6 +186,7 @@ function summary() {
   if (!canCtl()) h += `<div class="sub" style="padding:0 6px 12px">👁 Código de solo ver: puedes consultar todo pero no cambiar nada.</div>`;
   if (st.sensors && st.sensors.length) h += `<div class="card"><h2>🌡️ Clima</h2>${st.sensors.map(x => `<div class="row"><span>${esc(x.name)}</span><b>${x.temp != null ? f(x.temp) + ' °C' : '–'}${x.hum != null ? ' · ' + f(x.hum, 0) + '%' : ''}</b></div>`).join('')}</div>`;
   h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i]); return `<div class="row"><span>${esc(d.name)}${d.online ? '' : ' (sin conexión)'}</span><span class="sub">${on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado'}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button>`;
   return h;
 }
 
@@ -331,7 +339,8 @@ function newRule(type) {
 
 function setup() {
   $('#main').innerHTML = `<div class="card"><h2>Conectar con la autocaravana</h2>
-    <p class="sub">En el Samsung: Deuhomovil → Ajustes → Acceso remoto → «Copiar código "solo ver"» (para consultar) o «Copiar código "control total"» (para manejarlo todo). Envíatelo solo a ti y pégalo aquí.</p>
+    <p class="sub"><b>Lo más fácil:</b> en el Samsung, Deuhomovil → Ajustes → Acceso remoto → «Mostrar QR», y escanéalo con la cámara del iPhone.</p>
+    <p class="sub">O pega aquí el código: Ajustes → Acceso remoto → «Copiar código "solo ver"» (para consultar) o «Copiar código "control total"» (para manejarlo todo). Envíatelo solo a ti y pégalo aquí.</p>
     <textarea id="code" rows="4" placeholder="DEUHO:…"></textarea>
     <button class="btn" id="go" style="width:100%">Conectar</button>
     <p class="sub">Para tenerla como app: en Safari pulsa Compartir → «Añadir a pantalla de inicio».</p></div>`;
@@ -356,6 +365,7 @@ function bind() {
     send({ op: 'bms', reg: el.dataset.bms, on, mac: el.dataset.mac || '' }, r => toast(r.ok ? 'Orden enviada ✔' : 'Error: ' + r.msg));
   });
   document.querySelectorAll('[data-h]').forEach(el => el.onclick = () => { histH = +el.dataset.h; hist = null; render(); askHistory(); });
+  const rs = $('#reset'); if (rs) rs.onclick = () => { if (confirm('¿Olvidar el código de acceso de este iPhone?')) { clearHash(); save(null); location.reload(); } };
   const rr = $('#rref'); if (rr) rr.onclick = () => { send({ op: 'refresh' }); toast('Actualizando…'); };
   document.querySelectorAll('[data-new]').forEach(el => el.onclick = () => { editing = newRule(el.dataset.new); render(); scrollTo(0, 0); });
   document.querySelectorAll('[data-redit]').forEach(el => el.onclick = () => { editing = Object.assign({}, st.rules[+el.dataset.redit].raw); render(); scrollTo(0, 0); });
