@@ -185,7 +185,7 @@ function summary() {
   h += `</div>`;
   if (!canCtl()) h += `<div class="sub" style="padding:0 6px 12px">👁 Código de solo ver: puedes consultar todo pero no cambiar nada.</div>`;
   if (st.sensors && st.sensors.length) h += `<div class="card"><h2>🌡️ Clima</h2>${st.sensors.map(x => `<div class="row"><span>${esc(x.name)}</span><b>${x.temp != null ? f(x.temp) + ' °C' : '–'}${x.hum != null ? ' · ' + f(x.hum, 0) + '%' : ''}</b></div>`).join('')}</div>`;
-  h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i]); return `<div class="row"><span>${esc(d.name)}${d.online ? '' : ' (sin conexión)'}</span><span class="sub">${on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado'}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
+  h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i]); return `<div class="row"><span><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> ${esc(d.name)}</span><span class="sub">${on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado'}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
   h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button>`;
   return h;
 }
@@ -267,7 +267,8 @@ function climate() {
 
 function relays() {
   if (!(st.relays || []).length) return `<div class="card"><div class="sub">${esc(st.relayError || 'Sin relés')}</div></div>`;
-  return (canCtl() ? `<button class="btn alt" id="rref" style="width:100%;margin-bottom:12px">↻ Actualizar estado</button>` : '') + st.relays.map(d => `<div class="card"><h2>${esc(d.name)}${d.online ? '' : ' · sin conexión'}</h2>
+  return (canCtl() ? `<button class="btn alt" id="rref" style="width:100%;margin-bottom:12px">↻ Actualizar estado</button>` : '') + st.relays.map(d => `<div class="card"><h2>${esc(d.name)}</h2>
+    <div class="sub" style="margin:-2px 0 4px"><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> <b style="color:var(--ink)">${d.online ? 'En línea' : 'Sin conexión'}</b>${d.link ? ' · ' + esc(d.link) : ''}</div>
     ${d.names.map((n, i) => `<div class="row"><span>${esc(n)}</span><label class="sw"><input type="checkbox" data-dev="${esc(d.id)}" data-out="${d.single ? -1 : i}" ${d.states[i] ? 'checked' : ''} ${canCtl() ? '' : 'disabled'}><span></span></label></div>`).join('')}</div>`).join('');
 }
 
