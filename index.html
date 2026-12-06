@@ -89,7 +89,7 @@ input[type=text],input[type=password],textarea{width:100%;font:16px inherit;padd
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 26;
+const WEBV = 27;
 (async () => { try {
   const r = await fetch('version.txt?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
   const v = parseInt(await r.text()); const k = 'dhmUpd' + v;
@@ -211,7 +211,7 @@ function summary() {
   if (st.sensors && st.sensors.length) h += `<div class="card"><h2>🌡️ Clima</h2>${st.sensors.map(x => `<div class="row"><span>${esc(x.name)}</span><b>${x.temp != null ? f(x.temp) + ' °C' : '–'}${x.hum != null ? ' · ' + f(x.hum, 0) + '%' : ''}</b></div>`).join('')}</div>`;
   h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i] && chOk(d, i)); const unk = d.names.filter((_, i) => !chOk(d, i)).length; return `<div class="row"><span><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> ${esc(d.name)}</span><span class="sub">${unk === d.names.length ? '<span class="warn">estado sin confirmar</span>' : (on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado') + (unk ? ` <span class="warn">(${unk} sin confirmar)</span>` : '')}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.26</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.27</div>`;
   return h;
 }
 
@@ -330,7 +330,7 @@ const hhmm = m => String(m / 60 | 0).padStart(2, '0') + ':' + String(m % 60).pad
 function rules() {
   if (editing) return ruleForm();
   const stTxt = { below: 'último: por debajo', above: 'último: por encima', sched_on: 'último: encendido por horario', sched_off: 'último: apagado por horario' };
-  let h = canCtl() ? `<div class="acts" style="margin:0 0 12px"><button class="btn" data-new="threshold">+ Regla por valor</button><button class="btn" data-new="schedule">+ Horario</button></div>` : '';
+  let h = canCtl() ? `<div class="acts" style="margin:0 0 12px"><button class="btn" data-new="threshold">+ Regla por valor</button><button class="btn" data-new="schedule">+ Horario</button></div><button class="btn alt" data-new="heat" style="width:100%;margin-bottom:12px">🔥 + Calefacción (termostato con sensores)</button>` : '';
   if (!(st.rules || []).length) h += `<div class="card">No hay reglas todavía.</div>`;
   h += (st.rules || []).map((r, i) => `<div class="card" style="opacity:${r.enabled ? 1 : .6}">
     <div class="row" style="padding:0"><h2 style="margin:0">${esc(r.name)}</h2>${canCtl() && r.raw ? `<label class="sw"><input type="checkbox" data-rtog="${i}" ${r.enabled ? 'checked' : ''}><span></span></label>` : `<span class="sub">${r.enabled ? 'activa' : 'desactivada'}</span>`}</div>
@@ -356,7 +356,9 @@ function ruleForm() {
     <div class="fld"><label>Si es mayor o igual que (${esc(unit)})</label><input type="number" step="any" id="f_av" value="${r.aboveValue}"></div>
     <div class="fld"><label>…entonces</label><select id="f_aa">${opts(ACTS, r.aboveAction)}</select></div>
     <div class="fld"><label>Si es menor o igual que (${esc(unit)})</label><input type="number" step="any" id="f_bv" value="${r.belowValue}"></div>
-    <div class="fld"><label>…entonces</label><select id="f_ba">${opts(ACTS, r.belowAction)}</select></div>`;
+    <div class="fld"><label>…entonces</label><select id="f_ba">${opts(ACTS, r.belowAction)}</select></div>
+    <div class="fld"><label>Si el dato deja de llegar más de 15 min (sensor sin pila, fuera de alcance…)</label><select id="f_nd">${opts([['keep', 'No tocar el relé'], ['off', 'APAGAR (recomendado en calefacción)'], ['on', 'ENCENDER']], r.noData || 'keep')}</select></div>
+    <div class="sub">Calefacción: ≤ 19 °C → ENCENDER y ≥ 21 °C → APAGAR (entre medias sigue como estaba). Al revés que en la batería.</div>`;
   else h += `<div class="acts"><div class="fld" style="flex:1"><label>Encender a las</label><input type="time" id="f_on" value="${hhmm(r.onMinute)}"></div>
     <div class="fld" style="flex:1"><label>Apagar a las</label><input type="time" id="f_off" value="${hhmm(r.offMinute)}"></div></div>
     <div class="fld"><label>Días</label><div class="days">${DAYS.map((d, i) => `<label><input type="checkbox" data-day="${i}" ${r.days & (1 << i) ? 'checked' : ''}>${d}</label>`).join('')}</div></div>
@@ -378,7 +380,7 @@ function readForm() {
     r.condSource = v('f_cs').value; r.condMin = parseFloat(v('f_cm').value) || 0;
   } else {
     r.source = v('f_src').value; r.aboveValue = parseFloat(v('f_av').value); r.belowValue = parseFloat(v('f_bv').value);
-    r.aboveAction = v('f_aa').value; r.belowAction = v('f_ba').value;
+    r.aboveAction = v('f_aa').value; r.belowAction = v('f_ba').value; r.noData = v('f_nd').value;
   }
   return r;
 }
@@ -387,7 +389,7 @@ function newRule(type) {
   const d = (st.relays || [])[0];
   return { _new: true, id, name: type === 'schedule' ? 'Horario' : 'Nueva regla', enabled: true, type, source: 'bms_soc',
     deviceId: d ? d.id : '', deviceName: d ? d.name : '', outlet: d && !d.single ? 0 : -1,
-    aboveValue: 90, aboveAction: 'on', belowValue: 60, belowAction: 'off', onMinute: 480, offMinute: 1320, days: 127, condSource: '', condMin: 0 };
+    aboveValue: 90, aboveAction: 'on', belowValue: 60, belowAction: 'off', noData: 'keep', onMinute: 480, offMinute: 1320, days: 127, condSource: '', condMin: 0 };
 }
 
 function setup() {
@@ -424,7 +426,15 @@ function bind() {
   if (tab === 7) bindLog();
   document.querySelectorAll('[data-log]').forEach(el => el.onclick = () => openLog(el.dataset.log));
   const rr = $('#rref'); if (rr) rr.onclick = () => { send({ op: 'refresh' }); toast('Actualizando…'); };
-  document.querySelectorAll('[data-new]').forEach(el => el.onclick = () => { editing = newRule(el.dataset.new); render(); scrollTo(0, 0); });
+  document.querySelectorAll('[data-new]').forEach(el => el.onclick = () => {
+    if (el.dataset.new === 'heat') {
+      const t = (st.sources || []).filter(x => x.id.startsWith('temp'));
+      if (!t.length) return toast('Añade antes un sensor de temperatura en el Samsung (Ajustes)');
+      const r = newRule('threshold'); Object.assign(r, { name: 'Calefacción', source: t[0].id, belowValue: 19, belowAction: 'on', aboveValue: 21, aboveAction: 'off', noData: 'off' });
+      for (const d of st.relays || []) { const i = d.names.findIndex(n => /calef|truma/i.test(n)); if (i >= 0) { r.deviceId = d.id; r.deviceName = d.name; r.outlet = d.single ? -1 : i; break; } }
+      editing = r;
+    } else editing = newRule(el.dataset.new);
+    render(); scrollTo(0, 0); });
   document.querySelectorAll('[data-redit]').forEach(el => el.onclick = () => { editing = Object.assign({}, st.rules[+el.dataset.redit].raw); render(); scrollTo(0, 0); });
   document.querySelectorAll('[data-rdel]').forEach(el => el.onclick = () => { const r = st.rules[+el.dataset.rdel];
     if (confirm(`¿Borrar la regla «${r.name}»?`)) send({ op: 'ruleDelete', id: r.raw.id }, x => toast(x.ok ? 'Regla borrada ✔' : 'Error: ' + x.msg)); });
@@ -432,7 +442,10 @@ function bind() {
     send({ op: 'ruleToggle', id: r.raw.id, enabled: el.checked }, x => toast(x.ok ? x.msg + ' ✔' : 'Error: ' + x.msg)); });
   if (editing) {
     const re = () => { editing = readForm(); render(); };
-    ['f_dev', 'f_src'].forEach(id => { const e = $('#' + id); if (e) e.onchange = () => { if (id === 'f_dev') { editing = readForm(); const d = (st.relays || []).find(x => x.id === editing.deviceId); editing.outlet = d && !d.single ? 0 : -1; render(); } else re(); }; });
+    ['f_dev', 'f_src'].forEach(id => { const e = $('#' + id); if (e) e.onchange = () => { if (id === 'f_dev') { editing = readForm(); const d = (st.relays || []).find(x => x.id === editing.deviceId); editing.outlet = d && !d.single ? 0 : -1; render(); } else { const was = editing.source; editing = readForm();
+      if (editing._new && was !== editing.source) { const t = editing.source.startsWith('temp');   // valores propuestos según el tipo de dato
+        Object.assign(editing, t ? { aboveValue: 21, aboveAction: 'off', belowValue: 19, belowAction: 'on', noData: 'off' } : { aboveValue: 90, aboveAction: 'on', belowValue: 60, belowAction: 'off', noData: 'keep' }); }
+      render(); } }; });
     $('#f_cancel').onclick = () => { editing = null; render(); };
     $('#f_save').onclick = () => {
       const r = readForm();
