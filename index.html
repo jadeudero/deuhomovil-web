@@ -89,7 +89,7 @@ input[type=text],input[type=password],textarea{width:100%;font:16px inherit;padd
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 25;
+const WEBV = 26;
 (async () => { try {
   const r = await fetch('version.txt?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
   const v = parseInt(await r.text()); const k = 'dhmUpd' + v;
@@ -145,7 +145,7 @@ function connect() {
       if (topic.endsWith('/online')) { online = t === '1'; setConn(); return; }
       const plain = await dec(t); if (!plain) return;      // no es nuestro / clave distinta
       let o; try { o = JSON.parse(plain); } catch (e) { return; }
-      if (topic.endsWith('/state')) { if (o.t < lastT) return; lastT = o.t; st = o; st.recv = Date.now(); setConn(); if (!(editing && tab === 5) && tab !== 6) render(); else if (tab === 6) setConn(); }
+      if (topic.endsWith('/state')) { if (o.t < lastT) return; lastT = o.t; st = o; st.recv = Date.now(); setConn(); if (!(editing && tab === 5) && tab < 6) render(); else setConn(); }
       else if (o.type === 'history') { if (hist && hist.req === o.req) return; hist = o; if (tab === 1 || tab === 2) render(); }
       else if (o.type === 'putAck') { if (upWait[o.up]) upWait[o.up](o); }
       else if (o.type === 'fileErr') { const d = dl[o.req]; if (d && !d.done) { d.done = true; d.reqs.forEach(x => delete dl[x]); d.reject(new Error(o.msg)); } }
@@ -165,7 +165,8 @@ function setConn(txt) {
 async function send(cmd, cb) {
   const live_ = clients.filter(c => c.connected);
   if (!live_.length) { toast('Sin conexión con el servidor'); return; }
-  const viewOnly = ['live', 'history', 'manuals', 'manualGet'].includes(cmd.op);
+  const viewOnly = ['live', 'history', 'manuals', 'manualGet', 'log'].includes(cmd.op);
+  if (cmd.op === 'relay' || cmd.op === 'bms') { const w = myName(true); if (w) cmd.who = w; }
   if (!viewOnly && !canCtl()) { toast('Tu código es de solo ver'); return; }
   cmd.req = cmd.req || rid(); cmd.ts = Date.now(); if (cb) pending[cmd.req] = cb;
   const payload = await enc(JSON.stringify(cmd), viewOnly ? cfg.k : cfg.c);
@@ -189,7 +190,7 @@ function render() {
   const m = $('#main');
   if (!cfg) return setup();
   if (!st) { m.innerHTML = `<div class="card"><h2>Esperando datos…</h2><p class="sub">Si no aparecen en un minuto: comprueba en el Samsung que el acceso remoto está activado y conectado, y que el código pegado es el último (si generaste una clave nueva, cópialo otra vez).</p><button class="btn alt" id="reset">Cambiar código de acceso</button></div>`; $('#reset').onclick = () => { clearHash(); save(null); render(); }; return; }
-  const v = [summary, battery, solar, climate, relays, rules, manualsPage][tab]();
+  const v = [summary, battery, solar, climate, relays, rules, manualsPage, logPage][tab]();
   m.innerHTML = v;
   bind();
 }
@@ -210,7 +211,7 @@ function summary() {
   if (st.sensors && st.sensors.length) h += `<div class="card"><h2>🌡️ Clima</h2>${st.sensors.map(x => `<div class="row"><span>${esc(x.name)}</span><b>${x.temp != null ? f(x.temp) + ' °C' : '–'}${x.hum != null ? ' · ' + f(x.hum, 0) + '%' : ''}</b></div>`).join('')}</div>`;
   h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i] && chOk(d, i)); const unk = d.names.filter((_, i) => !chOk(d, i)).length; return `<div class="row"><span><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> ${esc(d.name)}</span><span class="sub">${unk === d.names.length ? '<span class="warn">estado sin confirmar</span>' : (on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado') + (unk ? ` <span class="warn">(${unk} sin confirmar)</span>` : '')}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.25</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.26</div>`;
   return h;
 }
 
@@ -260,12 +261,13 @@ function battery() {
       return `<div class="card"><h2>${esc(x.name)}</h2><div class="sub">${esc(x.type || '')} · ${esc(x.state)}</div>
       ${x.soc != null ? `<div class="mid" style="color:${socColor(x.soc, o)}">${x.soc}%</div>
       <div class="sub">${f(x.v, 2)} V · ${x.a > 0 ? '+' : ''}${f(x.a, 2)} A${x.cap ? ` · ${f(x.rem, 1)} de ${f(x.cap, 0)} Ah` : ''} · ${ago(x.time)}</div>` : '<div class="sub">Sin datos</div>'}
-      ${switches(x)}${cellsHtml(x)}</div>`; }).join('');
+      ${switches(x)}${x.sw !== false && x.chg != null ? logBtn('bms:' + x.id, 'Registro de carga/descarga') : ''}${cellsHtml(x)}</div>`; }).join('');
     if (canCtl()) h += `<div class="card">${warn}</div>`;
   } else {
     const x = bats[0] ? Object.assign({}, b, bats[0], { chg: b.chg, dsg: b.dsg }) : Object.assign({ id: '', name: 'batería' }, b);
     const sw = switches(x);
-    if (sw) h += `<div class="card"><h2>Interruptores del BMS</h2>${sw}${warn}</div>`;
+    if (sw) h += `<div class="card"><h2>Interruptores del BMS</h2>${sw}${warn}${logBtn('bms', 'Registro de carga/descarga')}</div>`;
+    else if (x.chg != null && x.sw !== false) h += `<div class="card">${logBtn('bms', 'Registro de carga/descarga')}</div>`;
     if (b.cells && b.cells.length) h += `<div class="card"><h2>Celdas</h2>${cellsHtml(b)}<div class="sub" style="margin-top:8px">Temperaturas ${f(b.t1)} / ${f(b.t2)} °C · MOS ${f(b.mos)} °C · ${b.cyc} ciclos</div></div>`;
   }
   return h;
@@ -316,10 +318,10 @@ function readLine(d) {
 }
 function relays() {
   if (!(st.relays || []).length) return `<div class="card"><div class="sub">${esc(st.relayError || 'Sin relés')}</div></div>`;
-  return (canCtl() ? `<button class="btn alt" id="rref" style="width:100%;margin-bottom:12px">↻ Actualizar estado</button>` : '') + st.relays.map(d => `<div class="card"><h2>${esc(d.name)}</h2>
+  return (canCtl() ? `<button class="btn alt" id="rref" style="width:100%;margin-bottom:12px">↻ Actualizar estado</button>` : '') + `<button class="btn alt" data-log="relay" style="width:100%;margin-bottom:12px">📜 Registro de movimientos</button>` + st.relays.map(d => `<div class="card"><h2>${esc(d.name)}</h2>
     <div class="sub" style="margin:-2px 0 4px"><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> <b style="color:var(--ink)">${d.online ? 'En línea' : 'Sin conexión'}</b>${d.link ? ' · ' + esc(d.link) : ''}</div>
     ${readLine(d)}
-    ${d.names.map((n, i) => `<div class="row" style="opacity:${chOk(d, i) ? 1 : .55}"><span>${esc(n)}${chOk(d, i) ? '' : ' <span class="warn">❓ sin confirmar</span>'}</span><label class="sw"><input type="checkbox" data-dev="${esc(d.id)}" data-out="${d.single ? -1 : i}" ${d.states[i] ? 'checked' : ''} ${canCtl() ? '' : 'disabled'}><span></span></label></div>`).join('')}</div>`).join('');
+    ${d.names.map((n, i) => `<div class="row" style="opacity:${chOk(d, i) ? 1 : .55}"><span>${esc(n)}${chOk(d, i) ? '' : ' <span class="warn">❓ sin confirmar</span>'}</span><label class="sw"><input type="checkbox" data-dev="${esc(d.id)}" data-out="${d.single ? -1 : i}" ${d.states[i] ? 'checked' : ''} ${canCtl() ? '' : 'disabled'}><span></span></label></div>`).join('')}${logBtn('relay:' + d.id, 'Registro de «' + d.name + '»')}</div>`).join('');
 }
 
 const DAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
@@ -419,6 +421,8 @@ function bind() {
   const rs = $('#reset'); if (rs) rs.onclick = () => { if (confirm('¿Olvidar el código de acceso de este iPhone?')) { clearHash(); save(null); location.reload(); } };
   const tm = $('#toman'); if (tm) tm.onclick = () => { tab = 6; nav(); render(); scrollTo(0, 0); loadManuals(); };
   if (tab === 6) bindManuals();
+  if (tab === 7) bindLog();
+  document.querySelectorAll('[data-log]').forEach(el => el.onclick = () => openLog(el.dataset.log));
   const rr = $('#rref'); if (rr) rr.onclick = () => { send({ op: 'refresh' }); toast('Actualizando…'); };
   document.querySelectorAll('[data-new]').forEach(el => el.onclick = () => { editing = newRule(el.dataset.new); render(); scrollTo(0, 0); });
   document.querySelectorAll('[data-redit]').forEach(el => el.onclick = () => { editing = Object.assign({}, st.rules[+el.dataset.redit].raw); render(); scrollTo(0, 0); });
@@ -771,6 +775,67 @@ function bindManuals() {
   const q = $('#mq'); if (q) q.oninput = () => { manQ = q.value; renderManList(); };
   const fi = $('#mfile'); if (fi) fi.onchange = () => { if (!fi.files.length) return; manPick = { state: 'form', files: [...fi.files] }; fi.value = ''; renderUps(); };
   renderUps(); renderManList();
+}
+
+// ---------- registro de movimientos (relés y carga/descarga de baterías) ----------
+let logF = '', logDays = 7, logData = null, logBusy = '';
+const logBtn = (f, t) => `<button class="btn alt" data-log="${esc(f)}" style="width:100%;margin-top:8px">📜 ${esc(t)}</button>`;
+const SRC = { app: '👆 Manual (Samsung)', iphone: '📱 Manual (remoto)', rule: '⚙ Regla', schedule: '🕒 Horario', fix: '🛠 Corrección de regla', test: '🧪 Prueba', external: '🔘 Cambio externo', bms: '🔋 El propio BMS', system: '📡 Conexión' };
+const EVL = { on: 'ENCENDIDO', off: 'APAGADO', offline: 'SIN CONEXIÓN', online: 'VUELVE A RESPONDER' };
+function myName(ask) {
+  let w = ''; try { w = localStorage.getItem('deuho_who') || ''; } catch (e) {}
+  if (!w && ask) { w = (prompt('¿Cómo se llama este dispositivo? Saldrá en el registro de movimientos (p.ej. «iPhone de Jade»).') || '').trim().slice(0, 40); if (w) try { localStorage.setItem('deuho_who', w); } catch (e) {} }
+  return w;
+}
+function logFilters() {
+  const o = [['', 'Todo (relés y baterías)'], ['relay', 'Todos los relés']];
+  for (const d of st.relays || []) { o.push(['relay:' + d.id, `Relé «${d.name}» (todos)`]); if (!d.single) d.names.forEach((n, i) => o.push([`relay:${d.id}:${i}`, `   ${d.name} › ${n}`])); }
+  o.push(['bms', 'Todas las baterías (carga/descarga)']);
+  for (const b of st.batteries || []) if (b.sw !== false) o.push(['bms:' + b.id, `Batería «${b.name}»`]);
+  return o;
+}
+function openLog(f) { logF = f || ''; tab = 7; nav(); render(); scrollTo(0, 0); loadLog(); }
+function loadLog() {
+  logBusy = 'Cargando…'; logData = null; renderLogList();
+  const [kind, dev, outlet] = logF.split(':');
+  const cmd = { op: 'log', days: logDays }; if (kind) cmd.kind = kind; if (dev) cmd.dev = dev; if (outlet != null && outlet !== '') cmd.outlet = +outlet;
+  const mine = rid(); logBusy = mine;
+  send(cmd, r => { if (logBusy !== mine) return; logBusy = ''; logData = r; renderLogList(); });
+  setTimeout(() => { if (logBusy === mine) { logBusy = 'Sin respuesta de la autocaravana. Vuelve a intentarlo.'; renderLogList(); } }, 15000);
+}
+function logPage() {
+  return `<button class="btn alt" id="lback" style="margin-bottom:12px">← Volver</button><div class="card"><h2>📜 Registro de movimientos</h2>
+    <div class="fld"><select id="lf">${opts(logFilters(), logF)}</select></div>
+    <div class="fld"><select id="ld">${opts([[1, 'Último día'], [7, 'Últimos 7 días'], [30, 'Últimos 30 días'], [180, 'Últimos 6 meses']], logDays)}</select></div>
+    <div id="llist"></div></div>
+    <div class="sub" style="padding:0 6px 12px">👆 Samsung · 📱 remoto (con el nombre del dispositivo) · ⚙ regla por valor · 🕒 horario · 🛠 una regla corrige un canal que estaba mal · 🔘 cambio desde fuera (botón del relé, app eWeLink, corte de luz) · 🔋 decisión del propio BMS · 📡 conexión del relé. Se guardan 6 meses en el móvil de la autocaravana.
+    <br>Este dispositivo se llama: <b>${esc(myName(false) || 'sin nombre')}</b> <a href="#" id="lname">cambiar</a></div>`;
+}
+function renderLogList() {
+  const el = $('#llist'); if (!el) return;
+  if (logBusy) { el.innerHTML = `<div class="sub" style="padding:8px 0">${logBusy.length < 12 && !logBusy.includes(' ') ? 'Cargando…' : esc(logBusy)}</div>`; return; }
+  if (!logData) { el.innerHTML = ''; return; }
+  const ev = logData.ev || [];
+  if (!ev.length) { el.innerHTML = `<div class="sub" style="padding:8px 0">No hay movimientos en este periodo.</div>`; return; }
+  let h = `<div class="sub">${ev.length}${logData.more ? ' (los más recientes)' : ''} movimiento(s)</div>`, last = '';
+  for (const [kind, t, , devName, outlet, chName, e, src, detail, ok, err, prev] of ev) {
+    const d = new Date(t); const day = d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+    if (day !== last) { h += `<h2 style="margin-top:14px">${esc(day.charAt(0).toUpperCase() + day.slice(1))}</h2>`; last = day; }
+    const what = kind === 'bms' || outlet >= 0 ? `${devName} › ${chName}` : devName;
+    const col = !ok ? 'var(--bad)' : e === 'on' ? 'var(--good)' : e === 'offline' ? 'var(--warn)' : e === 'off' ? 'var(--ink2)' : 'var(--brand)';
+    const lbl = ok ? EVL[e] || e : 'NO SE PUDO ' + (e === 'on' ? 'ENCENDER' : 'APAGAR');
+    const pv = (e === 'on' || e === 'off') ? (prev === 1 ? ' (estaba encendido)' : prev === 0 ? ' (estaba apagado)' : '') : '';
+    h += `<div class="row" style="display:block;${ok ? '' : 'background:rgba(208,43,43,.07)'}"><div><b>${d.toLocaleTimeString('es-ES')}</b> ${esc(what)} → <b style="color:${col}">${lbl}</b></div>
+      <div class="sub">${esc(SRC[src] || src)}${esc(pv)}${detail ? '<br>' + esc(detail) : ''}${!ok && err ? `<br><span class="warn">${esc(err)}</span>` : ''}</div></div>`;
+  }
+  el.innerHTML = h;
+}
+function bindLog() {
+  const bk = $('#lback'); if (bk) bk.onclick = () => { tab = logF.startsWith('bms') ? 1 : 4; nav(); render(); scrollTo(0, 0); };
+  const lf = $('#lf'); if (lf) lf.onchange = () => { logF = lf.value; loadLog(); };
+  const ld = $('#ld'); if (ld) ld.onchange = () => { logDays = +ld.value; loadLog(); };
+  const ln = $('#lname'); if (ln) ln.onclick = e => { e.preventDefault(); const w = (prompt('Nombre de este dispositivo para el registro:', myName(false)) || '').trim().slice(0, 40); try { localStorage.setItem('deuho_who', w); } catch (x) {} render(); };
+  renderLogList();
 }
 
 load(); nav(); render(); if (cfg) connect();
