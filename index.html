@@ -129,7 +129,7 @@ function connect() {
       if (topic.endsWith('/online')) { online = t === '1'; setConn(); return; }
       const plain = await dec(t); if (!plain) return;      // no es nuestro / clave distinta
       let o; try { o = JSON.parse(plain); } catch (e) { return; }
-      if (topic.endsWith('/state')) { if (o.t < lastT) return; lastT = o.t; st = o; setConn(); if (!(editing && tab === 5)) render(); }
+      if (topic.endsWith('/state')) { if (o.t < lastT) return; lastT = o.t; st = o; st.recv = Date.now(); setConn(); if (!(editing && tab === 5)) render(); }
       else if (o.type === 'history') { if (hist && hist.req === o.req) return; hist = o; if (tab === 1 || tab === 2) render(); }
       else if (o.req && pending[o.req]) { pending[o.req](o); delete pending[o.req]; }
     });
@@ -188,8 +188,8 @@ function summary() {
   h += `</div>`;
   if (!canCtl()) h += `<div class="sub" style="padding:0 6px 12px">👁 Código de solo ver: puedes consultar todo pero no cambiar nada.</div>`;
   if (st.sensors && st.sensors.length) h += `<div class="card"><h2>🌡️ Clima</h2>${st.sensors.map(x => `<div class="row"><span>${esc(x.name)}</span><b>${x.temp != null ? f(x.temp) + ' °C' : '–'}${x.hum != null ? ' · ' + f(x.hum, 0) + '%' : ''}</b></div>`).join('')}</div>`;
-  h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i]); return `<div class="row"><span><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> ${esc(d.name)}</span><span class="sub">${on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado'}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button>`;
+  h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i] && chOk(d, i)); const unk = d.names.filter((_, i) => !chOk(d, i)).length; return `<div class="row"><span><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> ${esc(d.name)}</span><span class="sub">${unk === d.names.length ? '<span class="warn">estado sin confirmar</span>' : (on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado') + (unk ? ` <span class="warn">(${unk} sin confirmar)</span>` : '')}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.23</div>`;
   return h;
 }
 
@@ -281,11 +281,24 @@ function climate() {
     <div class="sub">${x.hum != null ? 'Humedad ' + f(x.hum, 0) + '% · ' : ''}${x.bat != null ? 'Pila ' + x.bat + '% · ' : ''}${ago(x.time)}</div></div>`).join('');
 }
 
+// edad (s) del estado real de cada canal; null = nunca leído. Confirmado si < 15 min.
+function chAge(d, i) { const a = (d.age || [])[i]; if (a == null) return d.age ? null : 0; if (a < 0) return null; return a + (Date.now() - (st.recv || Date.now())) / 1000; }
+const chOk = (d, i) => { const a = chAge(d, i); return a != null && a < 900; };
+const agoS = a => a < 60 ? 'hace ' + Math.round(a) + ' s' : a < 3600 ? 'hace ' + Math.round(a / 60) + ' min' : 'hace ' + Math.round(a / 3600) + ' h';
+function readLine(d) {
+  if (!d.age) return '';
+  const ages = d.names.map((_, i) => chAge(d, i)).filter(a => a != null);
+  const unk = d.names.filter((_, i) => !chOk(d, i)).length;
+  if (!ages.length) return `<div class="sub warn">⚠ Estado real todavía sin leer: los interruptores pueden no coincidir.</div>`;
+  const t = 'leído ' + agoS(Math.min(...ages));
+  return unk ? `<div class="sub warn">⚠ Estado ${t} · ${unk} canal(es) sin confirmar</div>` : `<div class="sub">Estado real ${t}</div>`;
+}
 function relays() {
   if (!(st.relays || []).length) return `<div class="card"><div class="sub">${esc(st.relayError || 'Sin relés')}</div></div>`;
   return (canCtl() ? `<button class="btn alt" id="rref" style="width:100%;margin-bottom:12px">↻ Actualizar estado</button>` : '') + st.relays.map(d => `<div class="card"><h2>${esc(d.name)}</h2>
     <div class="sub" style="margin:-2px 0 4px"><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> <b style="color:var(--ink)">${d.online ? 'En línea' : 'Sin conexión'}</b>${d.link ? ' · ' + esc(d.link) : ''}</div>
-    ${d.names.map((n, i) => `<div class="row"><span>${esc(n)}</span><label class="sw"><input type="checkbox" data-dev="${esc(d.id)}" data-out="${d.single ? -1 : i}" ${d.states[i] ? 'checked' : ''} ${canCtl() ? '' : 'disabled'}><span></span></label></div>`).join('')}</div>`).join('');
+    ${readLine(d)}
+    ${d.names.map((n, i) => `<div class="row" style="opacity:${chOk(d, i) ? 1 : .55}"><span>${esc(n)}${chOk(d, i) ? '' : ' <span class="warn">❓ sin confirmar</span>'}</span><label class="sw"><input type="checkbox" data-dev="${esc(d.id)}" data-out="${d.single ? -1 : i}" ${d.states[i] ? 'checked' : ''} ${canCtl() ? '' : 'disabled'}><span></span></label></div>`).join('')}</div>`).join('');
 }
 
 const DAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
