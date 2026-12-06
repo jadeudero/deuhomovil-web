@@ -80,6 +80,13 @@ input[type=text],input[type=password],textarea{width:100%;font:16px inherit;padd
 */
 </script>
 <script>
+// ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
+const WEBV = 24;
+(async () => { try {
+  const r = await fetch('version.txt?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+  const v = parseInt(await r.text()); const k = 'dhmUpd' + v;
+  if (v > WEBV && !sessionStorage.getItem(k)) { sessionStorage.setItem(k, '1'); await fetch(location.pathname, { cache: 'reload' }); location.reload(); }
+} catch (e) {} })();
 {
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -140,7 +147,8 @@ function setConn(txt) {
   const el = $('#conn');
   if (txt) { el.textContent = txt; return; }
   if (online === false) el.innerHTML = '<span class="warn">● Autocaravana desconectada</span><br>' + esc(st ? ago(st.t) : '');
-  else el.innerHTML = '● En línea<br>' + esc(st ? ago(st.t) : '');
+  else if (!st) el.innerHTML = '<span style="color:#ffd54a;font-size:1.2em">●</span> Conectando…';
+  else el.innerHTML = '<span style="color:#3ddc84;font-size:1.25em;text-shadow:0 0 4px #3ddc84">●</span> En línea<br>' + esc(ago(st.t));
 }
 async function send(cmd, cb) {
   const live_ = clients.filter(c => c.connected);
@@ -189,7 +197,7 @@ function summary() {
   if (!canCtl()) h += `<div class="sub" style="padding:0 6px 12px">👁 Código de solo ver: puedes consultar todo pero no cambiar nada.</div>`;
   if (st.sensors && st.sensors.length) h += `<div class="card"><h2>🌡️ Clima</h2>${st.sensors.map(x => `<div class="row"><span>${esc(x.name)}</span><b>${x.temp != null ? f(x.temp) + ' °C' : '–'}${x.hum != null ? ' · ' + f(x.hum, 0) + '%' : ''}</b></div>`).join('')}</div>`;
   h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i] && chOk(d, i)); const unk = d.names.filter((_, i) => !chOk(d, i)).length; return `<div class="row"><span><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> ${esc(d.name)}</span><span class="sub">${unk === d.names.length ? '<span class="warn">estado sin confirmar</span>' : (on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado') + (unk ? ` <span class="warn">(${unk} sin confirmar)</span>` : '')}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.23</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.24</div>`;
   return h;
 }
 
