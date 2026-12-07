@@ -89,7 +89,7 @@ input[type=text],input[type=password],textarea{width:100%;font:16px inherit;padd
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 28;
+const WEBV = 29;
 (async () => { try {
   const r = await fetch('version.txt?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
   const v = parseInt(await r.text()); const k = 'dhmUpd' + v;
@@ -100,7 +100,7 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f = (v, d = 1) => (v == null || isNaN(v)) ? '–' : Number(v).toFixed(d).replace('.', ',');
 const TABS = ['Resumen', 'Batería', 'Solar', 'Clima', 'Relés', 'Reglas'];
-let tab = 0, st = null, online = null, cfg = null, hist = null, histH = 24, sel = null, pending = {};
+let tab = 0, st = null, online = null, cfg = null, hist = null, histH = 6, sel = null, pending = {};
 
 function load() {
   try { cfg = JSON.parse(localStorage.getItem('deuho_cfg') || 'null'); } catch (e) { cfg = null; }
@@ -176,13 +176,13 @@ function live() { send({ op: 'live' }); }
 function askHistory() { send({ op: 'history', hours: histH }); }
 setInterval(() => { if (clients.some(c => c.connected) && !document.hidden) live(); }, 30000);
 setInterval(() => { if (st) setConn(); }, 10000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && clients.length) { live(); askHistory(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && clients.length) { histH = 6; hist = null; sel = null; live(); render(); askHistory(); } });
 
 // ---------- pantallas ----------
 function nav() {
   $('#nav').innerHTML = TABS.map((t, i) => `<button data-t="${i}" class="${i === tab ? 'on' : ''}">${t}</button>`).join('');
 }
-$('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tab = +b.dataset.t; sel = null; editing = null; nav(); render(); scrollTo(0, 0); if (tab === 1 || tab === 2) askHistory(); });
+$('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tab = +b.dataset.t; sel = null; editing = null; histH = 6; hist = null; nav(); render(); scrollTo(0, 0); if (tab === 1 || tab === 2) askHistory(); });
 
 function socColor(s, old) { return old ? 'var(--ink2)' : s < 20 ? 'var(--bad)' : s < 50 ? 'var(--warn)' : 'var(--good)'; }
 
@@ -211,7 +211,7 @@ function summary() {
   if (st.sensors && st.sensors.length) h += `<div class="card"><h2>🌡️ Clima</h2>${st.sensors.map(x => `<div class="row"><span>${esc(x.name)}</span><b>${x.temp != null ? f(x.temp) + ' °C' : '–'}${x.hum != null ? ' · ' + f(x.hum, 0) + '%' : ''}</b></div>`).join('')}</div>`;
   h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i] && chOk(d, i)); const unk = d.names.filter((_, i) => !chOk(d, i)).length; return `<div class="row"><span><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> ${esc(d.name)}</span><span class="sub">${unk === d.names.length ? '<span class="warn">estado sin confirmar</span>' : (on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado') + (unk ? ` <span class="warn">(${unk} sin confirmar)</span>` : '')}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.28</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.29</div>`;
   return h;
 }
 
@@ -283,7 +283,7 @@ function solar() {
     ${multi ? '' : `<div class="row"><span>Estado</span><b class="${s.err ? 'warn' : 'ok'}" style="font-size:16px">${esc(s.errTxt)}</b></div>`}</div>`;
   h += `<div class="card"><h2>Potencia solar</h2>${rangeSeg()}`;
   if (hist && hist.stats && hist.stats.solarWh > 0) h += `<div class="sub">Producido en el periodo: ${f(hist.stats.solarWh / 1000, 2)} kWh${hist.stats.solarAh ? ' · ' + f(hist.stats.solarAh) + ' Ah' : ''}</div>`;
-  h += hist ? `<div class="figt"><b>Potencia (W)</b><span id="r2"></span></div><div class="fig"><svg id="c2"></svg></div><div class="sub">Toca o desliza sobre la gráfica para ver valores.</div>` : `<div class="sub">Cargando histórico…</div>`;
+  h += hist ? `<div class="figt"><b>Potencia (W)</b><span id="r2"></span></div><div class="fig"><svg id="c2"></svg></div><div class="figt"><b>Intensidad de carga (A)</b><span id="r3"></span></div><div class="fig"><svg id="c3"></svg></div><div class="sub">Toca o desliza sobre una gráfica para ver hora y valores (se marcan las dos).</div>` : `<div class="sub">Cargando histórico…</div>`;
   h += `</div>`;
   const y = st.yield || (hist && hist.yield) || [];
   if (y.length) { const mx = Math.max(0.1, ...y.map(d => d[1]));
@@ -470,7 +470,7 @@ const charts = [];
 function drawCharts() {
   charts.length = 0;
   const T = hist.t;
-  const defs = [['c0', 'r0', hist.soc, 'var(--s1)', false, 0, 100, '%', 0], ['c1', 'r1', hist.a, 'var(--s1)', true, null, null, 'A', 1], ['c2', 'r2', hist.solar, 'var(--sol)', false, 0, null, 'W', 0]];
+  const defs = [['c0', 'r0', hist.soc, 'var(--s1)', false, 0, 100, '%', 0], ['c1', 'r1', hist.a, 'var(--s1)', true, null, null, 'A', 1], ['c2', 'r2', hist.solar, 'var(--sol)', false, 0, null, 'W', 0], ['c3', 'r3', hist.solarA || [], '#e0a100', false, 0, null, 'A', 1]];
   for (const [id, rid_, vals, col, div, lo0, hi0, unit, dec] of defs) {
     const svg = document.getElementById(id); if (!svg) continue;
     const ch = { svg, r: document.getElementById(rid_), vals, col, div, lo0, hi0, unit, dec };
@@ -492,7 +492,7 @@ function drawOne(c, T) {
   const step = niceStep((hi - lo) / 4 || 1); if (c.hi0 == null) hi = Math.ceil(hi / step) * step; if (c.lo0 == null) lo = Math.floor(lo / step) * step;
   const x = t => L + (t - from) / (to - from) * (R - L), y = v => B - (v - lo) / (hi - lo || 1) * (B - TOP);
   let s = '';
-  for (let g = lo; g <= hi + step / 2; g += step) s += `<line x1="${L}" x2="${R}" y1="${y(g)}" y2="${y(g)}" stroke="${c.div && Math.abs(g) < step / 2 ? '#9aa7b4' : 'var(--line)'}"/><text x="${L - 5}" y="${y(g) + 4}" font-size="11" text-anchor="end" fill="var(--ink2)">${step < 1 ? g.toFixed(1) : Math.round(g)}</text>`;
+  for (let g = lo; g <= hi + step / 2; g += step) s += `<line x1="${L}" x2="${R}" y1="${y(g)}" y2="${y(g)}" stroke="${c.div && Math.abs(g) < step / 2 ? '#9aa7b4' : 'var(--line)'}"/><text x="${L - 5}" y="${y(g) + 4}" font-size="11" text-anchor="end" fill="var(--ink2)">${step % 1 ? g.toFixed(1).replace(".", ",") : Math.round(g)}</text>`;
   const fmtT = t => { const d = new Date(t); return to - from > 2 * 86400000 ? ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d.getDay()] + ' ' + d.getHours() + 'h' : String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
   if (W > 300) for (let i = 0; i <= 4; i++) { const t = from + (to - from) * i / 4; s += `<text x="${x(t)}" y="${H - 3}" font-size="11" text-anchor="${i === 0 ? 'start' : i === 4 ? 'end' : 'middle'}" fill="var(--ink2)">${fmtT(t)}</text>`; }
   const gap = (to - from) / T.length * 3;
