@@ -89,7 +89,7 @@ input[type=text],input[type=password],textarea{width:100%;font:16px inherit;padd
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 30;
+const WEBV = 31;
 (async () => { try {
   const r = await fetch('version.txt?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
   const v = parseInt(await r.text()); const k = 'dhmUpd' + v;
@@ -211,7 +211,7 @@ function summary() {
   if (st.sensors && st.sensors.length) h += `<div class="card"><h2>🌡️ Clima</h2>${st.sensors.map(x => `<div class="row"><span>${esc(x.name)}</span><b>${x.temp != null ? f(x.temp) + ' °C' : '–'}${x.hum != null ? ' · ' + f(x.hum, 0) + '%' : ''}</b></div>`).join('')}</div>`;
   h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i] && chOk(d, i)); const unk = d.names.filter((_, i) => !chOk(d, i)).length; return `<div class="row"><span><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> ${esc(d.name)}</span><span class="sub">${unk === d.names.length ? '<span class="warn">estado sin confirmar</span>' : (on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado') + (unk ? ` <span class="warn">(${unk} sin confirmar)</span>` : '')}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.30</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.31</div>`;
   return h;
 }
 
@@ -329,12 +329,12 @@ const ACTS = [['on', 'ENCENDER'], ['off', 'APAGAR'], ['none', 'No hacer nada']];
 const hhmm = m => String(m / 60 | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 function rules() {
   if (editing) return ruleForm();
-  const stTxt = { below: 'último: por debajo', above: 'último: por encima', sched_on: 'último: encendido por horario', sched_off: 'último: apagado por horario', mid: 'entre los dos límites: no toca nada (lo manual se respeta)', nodata: 'último: modo seguro por falta de datos' };
-  let h = canCtl() ? `<div class="acts" style="margin:0 0 12px"><button class="btn" data-new="threshold">+ Regla por valor</button><button class="btn" data-new="schedule">+ Horario</button></div><button class="btn alt" data-new="heat" style="width:100%;margin-bottom:12px">🔥 + Calefacción (termostato con sensores)</button>` : '';
+  const stTxt = { below: 'último: por debajo', above: 'último: por encima', sched_on: 'último: encendido por horario', sched_off: 'último: apagado por horario', mid: 'entre los dos límites: no toca nada (lo manual se respeta)', nodata: 'último: modo seguro por falta de datos', idle: 'esperando', 'start:1': 'EN MARCHA · al terminar vuelve a ENCENDIDO', 'active:1': 'EN MARCHA · al terminar vuelve a ENCENDIDO', 'start:0': 'EN MARCHA · al terminar vuelve a APAGADO', 'active:0': 'EN MARCHA · al terminar vuelve a APAGADO', 'start:?': 'EN MARCHA', 'active:?': 'EN MARCHA', 'end:1': 'terminando: devolviendo el canal a como estaba', 'end:0': 'terminando: devolviendo el canal a como estaba' };
+  let h = canCtl() ? `<div class="acts" style="margin:0 0 12px"><button class="btn" data-new="threshold">+ Regla por valor</button><button class="btn" data-new="schedule">+ Horario</button></div><button class="btn alt" data-new="heat" style="width:100%;margin-bottom:12px">🔥 + Calefacción (termostato con sensores)</button><button class="btn alt" data-new="drive" style="width:100%;margin-bottom:12px">🚐 + Mientras circulo (alternador)</button>` : '';
   if (!(st.rules || []).length) h += `<div class="card">No hay reglas todavía.</div>`;
   h += `<div class="sub" style="padding:0 6px 10px">Las reglas actúan solo en el momento en que se cumple la condición (o empieza/acaba el horario). Si después cambias el canal a mano, se respeta hasta que la condición se vuelva a cumplir.</div>`;
   h += (st.rules || []).map((r, i) => `<div class="card" style="opacity:${r.enabled ? 1 : .6}">
-    <div class="row" style="padding:0"><h2 style="margin:0">${esc(r.name)}</h2>${canCtl() && r.raw ? `<label class="sw"><input type="checkbox" data-rtog="${i}" ${r.enabled ? 'checked' : ''}><span></span></label>` : `<span class="sub">${r.enabled ? 'activa' : 'desactivada'}</span>`}</div>
+    <div class="row" style="padding:0"><h2 style="margin:0">${r.raw && r.raw.type === 'schedule' ? '🕒 ' : r.raw && r.raw.type === 'while' ? '🚐 ' : ''}${esc(r.name)}</h2>${canCtl() && r.raw ? `<label class="sw"><input type="checkbox" data-rtog="${i}" ${r.enabled ? 'checked' : ''}><span></span></label>` : `<span class="sub">${r.enabled ? 'activa' : 'desactivada'}</span>`}</div>
     <div style="white-space:pre-line">${esc(r.desc)}</div><div class="sub">${esc(stTxt[r.state] || 'sin aplicar aún')}</div>
     ${canCtl() && r.raw ? `<div class="acts"><button class="btn alt" data-redit="${i}">Editar</button><button class="btn alt" data-rdel="${i}">Borrar</button></div>` : ''}</div>`).join('');
   if (!canCtl()) h += `<div class="sub" style="padding:0 6px">Tu código es de solo ver: para cambiar reglas hace falta el código de control total.</div>`;
@@ -342,18 +342,25 @@ function rules() {
 }
 function opts(list, cur) { return list.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(l)}</option>`).join(''); }
 function ruleForm() {
-  const r = editing, sch = r.type === 'schedule';
+  const r = editing, sch = r.type === 'schedule', wh = r.type === 'while';
   const srcs = (st.sources || []).map(x => [x.id, x.label]);
   const devs = (st.relays || []).map(d => [d.id, d.name + (d.online ? '' : ' (sin conexión)')]);
   if (r.deviceId && !devs.some(d => d[0] === r.deviceId)) devs.unshift([r.deviceId, r.deviceName || r.deviceId]);
   const dev = (st.relays || []).find(d => d.id === r.deviceId);
   const outs = dev && !dev.single ? dev.names.map((n, i) => [i, `${i + 1}: ${n}`]) : [[-1, 'Relé de 1 canal']];
   const unit = ((st.sources || []).find(x => x.id === r.source) || {}).unit || '';
-  let h = `<div class="card"><h2>${r._new ? 'Nueva regla' : 'Editar regla'} · ${sch ? 'horario' : 'por valor'}</h2>
+  let h = `<div class="card"><h2>${r._new ? 'Nueva regla' : 'Editar regla'} · ${sch ? 'horario' : wh ? 'mientras circulo' : 'por valor'}</h2>
     <div class="fld"><label>Nombre</label><input type="text" id="f_name" value="${esc(r.name)}"></div>
     <div class="fld"><label>Relé</label><select id="f_dev">${devs.length ? opts(devs, r.deviceId) : '<option value="">(sin relés)</option>'}</select></div>
     <div class="fld"><label>Canal</label><select id="f_out">${opts(outs, r.outlet)}</select></div>`;
-  if (!sch) h += `<div class="fld"><label>Dato que se vigila</label><select id="f_src">${opts(srcs, r.source)}</select></div>
+  if (wh) h += `<div class="fld"><label>Dato que se vigila</label><select id="f_src">${opts(srcs, r.source)}</select></div>
+    <div class="acts"><div class="fld" style="flex:1"><label>Empieza si es ≥ (${esc(unit)})</label><input type="number" step="any" id="f_av" value="${r.aboveValue}"></div>
+    <div class="fld" style="flex:1"><label>…durante (s seguidos)</label><input type="number" id="f_ss" value="${r.startSec ?? 30}"></div></div>
+    <div class="fld"><label>Mientras dure, el canal se pone</label><select id="f_aa">${opts([['on', 'ENCENDIDO'], ['off', 'APAGADO']], r.aboveAction)}</select></div>
+    <div class="acts"><div class="fld" style="flex:1"><label>Termina si baja de (${esc(unit)})</label><input type="number" step="any" id="f_bv" value="${r.belowValue}"></div>
+    <div class="fld" style="flex:1"><label>…durante (min seguidos)</label><input type="number" id="f_em" value="${r.endMin ?? 5}"></div></div>
+    <div class="sub">Al empezar se apunta cómo estaba el canal y al terminar vuelve a ese estado. Mientras dura, las demás reglas de ese canal esperan y lo que decidan se aplica al terminar.<br>«Carga que no es solar» = lo que entra en la batería menos lo que dan las placas: con el motor en marcha es el alternador (o el cargador si enchufas a 230 V). Si la batería se llena circulando la carga baja: alarga los minutos para que no termine en un semáforo o una parada corta.</div>`;
+  else if (!sch) h += `<div class="fld"><label>Dato que se vigila</label><select id="f_src">${opts(srcs, r.source)}</select></div>
     <div class="fld"><label>Si es mayor o igual que (${esc(unit)})</label><input type="number" step="any" id="f_av" value="${r.aboveValue}"></div>
     <div class="fld"><label>…entonces</label><select id="f_aa">${opts(ACTS, r.aboveAction)}</select></div>
     <div class="fld"><label>Si es menor o igual que (${esc(unit)})</label><input type="number" step="any" id="f_bv" value="${r.belowValue}"></div>
@@ -383,6 +390,9 @@ function readForm() {
     if (v('f_on')) r.onMinute = tm(v('f_on').value || '08:00'); if (v('f_off')) r.offMinute = tm(v('f_off').value || '22:00');
     r.days = 0; document.querySelectorAll('[data-day]').forEach(c => { if (c.checked) r.days |= 1 << +c.dataset.day; });
     if (v('f_cs')) { r.condSource = v('f_cs').value; r.condMin = parseFloat(v('f_cm').value) || 0; }
+  } else if (r.type === 'while') {
+    r.source = v('f_src').value; r.aboveValue = parseFloat(v('f_av').value); r.belowValue = parseFloat(v('f_bv').value); r.aboveAction = v('f_aa').value;
+    r.startSec = Math.max(0, parseInt(v('f_ss').value) || 0); r.endMin = Math.max(0, parseInt(v('f_em').value) || 0);
   } else {
     r.source = v('f_src').value; r.aboveValue = parseFloat(v('f_av').value); r.belowValue = parseFloat(v('f_bv').value);
     r.aboveAction = v('f_aa').value; r.belowAction = v('f_ba').value; r.noData = v('f_nd').value;
@@ -394,7 +404,7 @@ function newRule(type) {
   const d = (st.relays || [])[0];
   return { _new: true, id, name: type === 'schedule' ? 'Horario' : 'Nueva regla', enabled: true, type, source: 'bms_soc',
     deviceId: d ? d.id : '', deviceName: d ? d.name : '', outlet: d && !d.single ? 0 : -1,
-    aboveValue: 90, aboveAction: 'on', belowValue: 60, belowAction: 'off', noData: 'keep', schedMode: 'window', onMinute: 480, offMinute: 1320, days: 127, condSource: '', condMin: 0 };
+    aboveValue: 90, aboveAction: 'on', belowValue: 60, belowAction: 'off', noData: 'keep', schedMode: 'window', onMinute: 480, offMinute: 1320, days: 127, condSource: '', condMin: 0, startSec: 30, endMin: 5 };
 }
 
 function setup() {
@@ -438,6 +448,10 @@ function bind() {
       const r = newRule('threshold'); Object.assign(r, { name: 'Calefacción', source: t[0].id, belowValue: 19, belowAction: 'on', aboveValue: 21, aboveAction: 'off', noData: 'off' });
       for (const d of st.relays || []) { const i = d.names.findIndex(n => /calef|truma/i.test(n)); if (i >= 0) { r.deviceId = d.id; r.deviceName = d.name; r.outlet = d.single ? -1 : i; break; } }
       editing = r;
+    } else if (el.dataset.new === 'drive') {
+      const r = newRule('while'); Object.assign(r, { name: 'Al circular', source: 'ext_charge', aboveValue: 15, aboveAction: 'on', belowValue: 5, startSec: 30, endMin: 5 });
+      for (const d of st.relays || []) { const i = d.names.findIndex(n => /frigo|nevera/i.test(n)); if (i >= 0) { r.deviceId = d.id; r.deviceName = d.name; r.outlet = d.single ? -1 : i; break; } }
+      editing = r;
     } else editing = newRule(el.dataset.new);
     render(); scrollTo(0, 0); });
   document.querySelectorAll('[data-redit]').forEach(el => el.onclick = () => { editing = Object.assign({}, st.rules[+el.dataset.redit].raw); render(); scrollTo(0, 0); });
@@ -449,14 +463,15 @@ function bind() {
     const re = () => { editing = readForm(); render(); };
     const smE = $('#f_sm'); if (smE) smE.onchange = () => { editing = readForm(); render(); };
     ['f_dev', 'f_src'].forEach(id => { const e = $('#' + id); if (e) e.onchange = () => { if (id === 'f_dev') { editing = readForm(); const d = (st.relays || []).find(x => x.id === editing.deviceId); editing.outlet = d && !d.single ? 0 : -1; render(); } else { const was = editing.source; editing = readForm();
-      if (editing._new && was !== editing.source) { const t = editing.source.startsWith('temp');   // valores propuestos según el tipo de dato
+      if (editing._new && editing.type === 'threshold' && was !== editing.source) { const t = editing.source.startsWith('temp');   // valores propuestos según el tipo de dato
         Object.assign(editing, t ? { aboveValue: 21, aboveAction: 'off', belowValue: 19, belowAction: 'on', noData: 'off' } : { aboveValue: 90, aboveAction: 'on', belowValue: 60, belowAction: 'off', noData: 'keep' }); }
       render(); } }; });
     $('#f_cancel').onclick = () => { editing = null; render(); };
     $('#f_save').onclick = () => {
       const r = readForm();
       if (!r.deviceId) return toast('Elige un relé');
-      if (r.type !== 'schedule') { if (isNaN(r.aboveValue) || isNaN(r.belowValue)) return toast('Revisa los valores'); if (r.belowValue >= r.aboveValue) return toast('El valor «menor o igual» debe ser más bajo que el «mayor o igual»'); }
+      if (r.type === 'while') { if (isNaN(r.aboveValue) || isNaN(r.belowValue)) return toast('Revisa los valores'); if (r.belowValue > r.aboveValue) return toast('«Termina» no puede ser mayor que «empieza»'); }
+      else if (r.type !== 'schedule') { if (isNaN(r.aboveValue) || isNaN(r.belowValue)) return toast('Revisa los valores'); if (r.belowValue >= r.aboveValue) return toast('El valor «menor o igual» debe ser más bajo que el «mayor o igual»'); }
       else if (!r.days) return toast('Elige al menos un día');
       delete r._new; const btn = $('#f_save'); btn.disabled = true; btn.textContent = 'Guardando…';
       send({ op: 'ruleSave', rule: r }, x => { if (x.ok) { toast('Regla guardada ✔'); editing = null; render(); } else { toast('Error: ' + x.msg); btn.disabled = false; btn.textContent = 'Guardar'; } });
