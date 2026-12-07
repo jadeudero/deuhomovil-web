@@ -89,7 +89,7 @@ input[type=text],input[type=password],textarea{width:100%;font:16px inherit;padd
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 29;
+const WEBV = 30;
 (async () => { try {
   const r = await fetch('version.txt?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
   const v = parseInt(await r.text()); const k = 'dhmUpd' + v;
@@ -211,7 +211,7 @@ function summary() {
   if (st.sensors && st.sensors.length) h += `<div class="card"><h2>🌡️ Clima</h2>${st.sensors.map(x => `<div class="row"><span>${esc(x.name)}</span><b>${x.temp != null ? f(x.temp) + ' °C' : '–'}${x.hum != null ? ' · ' + f(x.hum, 0) + '%' : ''}</b></div>`).join('')}</div>`;
   h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i] && chOk(d, i)); const unk = d.names.filter((_, i) => !chOk(d, i)).length; return `<div class="row"><span><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> ${esc(d.name)}</span><span class="sub">${unk === d.names.length ? '<span class="warn">estado sin confirmar</span>' : (on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado') + (unk ? ` <span class="warn">(${unk} sin confirmar)</span>` : '')}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.29</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.30</div>`;
   return h;
 }
 
@@ -329,9 +329,10 @@ const ACTS = [['on', 'ENCENDER'], ['off', 'APAGAR'], ['none', 'No hacer nada']];
 const hhmm = m => String(m / 60 | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 function rules() {
   if (editing) return ruleForm();
-  const stTxt = { below: 'último: por debajo', above: 'último: por encima', sched_on: 'último: encendido por horario', sched_off: 'último: apagado por horario' };
+  const stTxt = { below: 'último: por debajo', above: 'último: por encima', sched_on: 'último: encendido por horario', sched_off: 'último: apagado por horario', mid: 'entre los dos límites: no toca nada (lo manual se respeta)', nodata: 'último: modo seguro por falta de datos' };
   let h = canCtl() ? `<div class="acts" style="margin:0 0 12px"><button class="btn" data-new="threshold">+ Regla por valor</button><button class="btn" data-new="schedule">+ Horario</button></div><button class="btn alt" data-new="heat" style="width:100%;margin-bottom:12px">🔥 + Calefacción (termostato con sensores)</button>` : '';
   if (!(st.rules || []).length) h += `<div class="card">No hay reglas todavía.</div>`;
+  h += `<div class="sub" style="padding:0 6px 10px">Las reglas actúan solo en el momento en que se cumple la condición (o empieza/acaba el horario). Si después cambias el canal a mano, se respeta hasta que la condición se vuelva a cumplir.</div>`;
   h += (st.rules || []).map((r, i) => `<div class="card" style="opacity:${r.enabled ? 1 : .6}">
     <div class="row" style="padding:0"><h2 style="margin:0">${esc(r.name)}</h2>${canCtl() && r.raw ? `<label class="sw"><input type="checkbox" data-rtog="${i}" ${r.enabled ? 'checked' : ''}><span></span></label>` : `<span class="sub">${r.enabled ? 'activa' : 'desactivada'}</span>`}</div>
     <div style="white-space:pre-line">${esc(r.desc)}</div><div class="sub">${esc(stTxt[r.state] || 'sin aplicar aún')}</div>
