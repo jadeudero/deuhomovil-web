@@ -186,7 +186,7 @@ body.con main .sub{font-size:calc(13px*var(--fs,1))}
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 41;
+const WEBV = 42;
 (async () => { try {
   const r = await fetch('version.txt?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
   const v = parseInt(await r.text()); const k = 'dhmUpd' + v;
@@ -314,7 +314,7 @@ function summary() {
   if (st.sensors && st.sensors.length) h += `<div class="card"><h2>🌡️ Clima</h2>${st.sensors.map(x => `<div class="row"><span>${esc(x.name)}</span><b>${x.temp != null ? f(x.temp) + ' °C' : '–'}${x.hum != null ? ' · ' + f(x.hum, 0) + '%' : ''}</b></div>`).join('')}</div>`;
   h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i] && chOk(d, i)); const unk = d.names.filter((_, i) => !chOk(d, i)).length; return `<div class="row"><span><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> ${esc(d.name)}</span><span class="sub">${unk === d.names.length ? '<span class="warn">estado sin confirmar</span>' : (on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado') + (unk ? ` <span class="warn">(${unk} sin confirmar)</span>` : '')}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.41</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.42</div>`;
   return h;
 }
 
@@ -1030,7 +1030,12 @@ function flowSvg() {
   // Con alternador hay dos incógnitas: se usa el último consumo medido (aprox.) y alternador = batería − placas + consumo.
   let extA = 0, useA = 0, useEst = false, useUnk = false;
   flowExt = !!(b && net > 0.5);
-  if (b && net > 0.5) { const m = useMem(); if (m != null) { useA = m; useEst = true; } else useUnk = true; extA = net + useA; }
+  // Con el cargador DC-DC del alternador (Renogy 40 A): mientras carga da su corriente nominal, salvo con la batería casi llena
+  // (entonces baja) o si entra más de lo que puede dar (será el cargador de 230 V): en esos casos, el consumo aprendido.
+  const altN = conCfg.altA == null ? 40 : conCfg.altA;
+  flowNom = false;
+  if (b && net > 0.5 && altN > 0 && b.soc < 95 && net <= altN + 1) { extA = altN; useA = Math.max(0, solA + altN - batA); useEst = true; flowNom = true; }
+  else if (b && net > 0.5) { const m = useMem(); if (m != null) { useA = m; useEst = true; } else useUnk = true; extA = net + useA; }
   else if (b) { useA = Math.max(0, solA - batA); useLearn(useA); }
   const fs0 = conCfg.fs || 1, pcw = (document.querySelector('.flow') || {}).clientWidth || (innerWidth < 900 ? innerWidth - 24 : Math.min(innerWidth, 1400) * .54) - 36;
   const W = Math.round(Math.max(420, Math.min(640, pcw * 1.15))), nr = W < 600, fs = nr ? Math.min(fs0, 1.2) : fs0;
@@ -1059,7 +1064,7 @@ function flowSvg() {
   // alternador / 230 V a la izquierda, consumo a la derecha
   const sx = Math.round(Math.max(R0 + 34, 52 * fs + 8)), ex = sx + R0 + 10;
   g += line(`M${ex},${by} L${cx - 9},${by}`, GIN, extA) + arw(Math.round((ex + cx) / 2), by, 1, 0, GIN, extA);
-  g += node(sx, by, 'van', 'var(--s1)', act(extA), fs > 1.1 || nr ? 'Alternador' : 'Alternador · 230V', `${useEst ? '≈' : useUnk ? '≥' : ''}${f(extA * V, 0)}${un('W')}`, extA ? `${f(extA, 1)} A` : 'parado');
+  g += node(sx, by, 'van', 'var(--s1)', act(extA), fs > 1.1 || nr ? 'Alternador' : 'Alternador · 230V', `${useEst ? '≈' : useUnk ? '≥' : ''}${f(extA * V, 0)}${un('W')}`, extA ? `${f(extA, 1)} A${flowNom ? ' nominal' : ''}` : 'parado');
   g += line(`M${cx + 9},${by} L${W - ex},${by}`, GOUT, useA) + arw(Math.round((cx + W - ex) / 2), by, 1, 0, GOUT, useA);
   g += node(W - sx, by, 'home', 'var(--use)', act(useA), 'Consumo', useUnk ? '?' : `${useEst ? '≈' : ''}${f(useA * V, 0)}${un('W')}`, useUnk ? 'sin medir aún' : `${f(useA, 1)} A${useEst ? ' · aprox.' : ''}`);
   g += `<circle cx="${cx}" cy="${by}" r="8" fill="var(--bg)" stroke="var(--ink2)" stroke-width="2"/>`;
@@ -1075,14 +1080,14 @@ function flowSvg() {
   return `<svg viewBox="0 -${Math.round(8 + 10 * (fs - 1))} ${W} ${H + Math.round(8 + 10 * (fs - 1))}" style="--ft:${fs}">${g}</svg>`;
 }
 // memoria del consumo medido sin alternador (media suave; vale durante 12 h)
-let flowExt = false;
+let flowExt = false, flowNom = false;
 function useMem() { try { const m = JSON.parse(localStorage.getItem('deuho_use') || 'null'); return m && Date.now() - m.t < 43200000 ? m.a : null; } catch (e) { return null; } }
 function useLearn(a) { try { const m = JSON.parse(localStorage.getItem('deuho_use') || 'null'); const ok = m && Date.now() - m.t < 7200000;
   localStorage.setItem('deuho_use', JSON.stringify({ a: ok ? m.a * 0.8 + a * 0.2 : a, t: Date.now() })); } catch (e) {} }
 function wFlow() {
   const b = st.bms, ok = b && fresh(b.time);
   const t = !ok ? '' : b.a > 0.3 ? `<span>Cargando <b>${f(b.a * b.v, 0)} W</b></span>${b.cap ? `<span>Llena en <b>${f((b.cap - b.rem) / b.a, 1)} h</b></span>` : ''}` : b.a < -0.3 ? `<span>Gastando <b>${f(-b.a * b.v, 0)} W</b></span><span>Autonomía <b>${f(b.rem / -b.a, 0)} h</b></span>` : '<span>En reposo</span>';
-  return `<div class="pc flow"><h3>Energía</h3>${flowSvg()}<div class="ftxt">${t}${b ? `<span>Total <b>${b.soc}%</b> · ${f(b.rem, 0)} de ${f(b.cap, 0)} Ah</span>` : ''}</div><div class="sub" style="text-align:center;margin-top:4px;opacity:.7">${flowExt ? 'Circulando (o con 230 V): el consumo es el último medido parado (≈) y el alternador se calcula con él.' : 'Consumo medido con la batería y las placas.'}</div></div>`;
+  return `<div class="pc flow"><h3>Energía</h3>${flowSvg()}<div class="ftxt">${t}${b ? `<span>Total <b>${b.soc}%</b> · ${f(b.rem, 0)} de ${f(b.cap, 0)} Ah</span>` : ''}</div><div class="sub" style="text-align:center;margin-top:4px;opacity:.7">${flowNom ? `Circulando: se supone que el cargador del alternador da sus ${conCfg.altA == null ? 40 : conCfg.altA} A; consumo ≈ placas + alternador − batería.` : flowExt ? 'Cargando sin alternador medido: el consumo es el último medido parado (≈).' : 'Consumo medido con la batería y las placas.'}</div></div>`;
 }
 function wClima() {
   const sens = st.sensors || [];
@@ -1138,6 +1143,8 @@ function conEditor() {
   const th = conCfg.theme || 'crema', tb = (k, t) => `<button class="btn ${th === k ? '' : 'alt'}" data-cth="${k}">${t}</button>`;
   const fz = conCfg.fs || 1, fb = (v, t) => `<button class="btn ${fz === v ? '' : 'alt'}" data-cfs="${v}">${t}</button>`;
   h += `<div class="sub" style="margin:14px 0 6px">Tamaño de letra</div><div class="seg">${fb(1, 'Normal')}${fb(1.2, 'Grande')}${fb(1.4, 'Muy grande')}${fb(1.6, 'Enorme')}</div>`;
+  const al = conCfg.altA == null ? 40 : conCfg.altA, ab = (v, t) => `<button class="btn ${al === v ? '' : 'alt'}" data-calt="${v}">${t}</button>`;
+  h += `<div class="sub" style="margin:14px 0 6px">Cargador DC-DC del alternador (para calcular el consumo al circular)</div><div class="seg">${ab(20, '20 A')}${ab(30, '30 A')}${ab(40, '40 A')}${ab(50, '50 A')}${ab(0, 'No sé')}</div><div class="sub">Con «No sé» se usa el último consumo medido parado.</div>`;
   const ft = conCfg.fit !== false;
   h += `<div class="sub" style="margin:14px 0 6px">Ajustar a la pantalla (tablet en horizontal)</div><div class="seg"><button class="btn ${ft ? '' : 'alt'}" data-cfit="1">Sí, que quepa todo</button><button class="btn ${ft ? 'alt' : ''}" data-cfit="0">No, desplazar</button></div>`;
   h += `<div class="sub" style="margin:14px 0 6px">Estilo</div><div class="seg">${tb('crema', 'Madera clara')}${tb('choco', 'Madera oscura')}</div><div class="seg">${tb('grafito', 'Grafito')}${tb('arena', 'Arena')}</div><div class="sub">De noche (o con 🌙) se pone oscuro y más tenue: «Madera oscura» si usas madera, «Grafito» si no.</div>`;
@@ -1190,6 +1197,7 @@ function bindConsole() {
   const nt = $('#pnight'); if (nt) nt.onclick = () => { conNightPref = { auto: 'on', on: 'off', off: 'auto' }[conNightPref]; try { localStorage.setItem('deuho_night', conNightPref); } catch (e) {}
     toast({ on: 'Modo noche', off: 'Modo día', auto: 'Noche automática (22 a 7 h)' }[conNightPref]); nav(); render(); };
   const pf = $('#pfull'); if (pf) pf.onclick = e => { e.stopPropagation(); const on = !document.fullscreenElement; conCfg.full = on; conSave(); goFull(on); };
+  document.querySelectorAll('[data-calt]').forEach(el => el.onclick = () => { conCfg.altA = +el.dataset.calt; conSave(); render(); });
   document.querySelectorAll('[data-cfit]').forEach(el => el.onclick = () => { conCfg.fit = el.dataset.cfit === '1'; conSave(); render(); });
   requestAnimationFrame(fitConsole);
   const ce = $('#cedit'); if (ce) ce.onclick = () => { conEdit = !conEdit; render(); };
