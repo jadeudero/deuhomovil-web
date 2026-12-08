@@ -133,9 +133,10 @@ body.con.fit main{padding-bottom:0}
 .flow .fl.rev{animation-direction:reverse}
 @keyframes fdash{to{stroke-dashoffset:-16}}
 .flow text{fill:var(--ink);font-family:inherit}
-.flow .lb{fill:var(--ink2);font-size:calc(12px*var(--fs,1));letter-spacing:.06em}
-.flow .vl{font-size:calc(24px*var(--fs,1));font-weight:300;letter-spacing:-.01em}
-.flow .sb{fill:var(--ink2);font-size:calc(12.5px*var(--fs,1))}
+.flow .lb{fill:var(--ink2);font-size:calc(14px*var(--ft,1));letter-spacing:.05em;font-weight:600}
+.flow .vl{font-size:calc(29px*var(--ft,1));font-weight:400;letter-spacing:-.01em}
+.flow .sb{fill:var(--ink2);font-size:calc(14.5px*var(--ft,1))}
+.flow .arw{stroke:none}
 .ftxt{display:flex;justify-content:center;gap:10px 24px;flex-wrap:wrap;margin-top:6px;color:var(--ink2);font-size:calc(14px*var(--fs,1))}
 .ftxt b{color:var(--ink);font-weight:500}
 .pkv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:calc(16px*var(--fs,1));font-variant-numeric:tabular-nums}
@@ -185,7 +186,7 @@ body.con main .sub{font-size:calc(13px*var(--fs,1))}
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 39;
+const WEBV = 40;
 (async () => { try {
   const r = await fetch('version.txt?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
   const v = parseInt(await r.text()); const k = 'dhmUpd' + v;
@@ -313,7 +314,7 @@ function summary() {
   if (st.sensors && st.sensors.length) h += `<div class="card"><h2>🌡️ Clima</h2>${st.sensors.map(x => `<div class="row"><span>${esc(x.name)}</span><b>${x.temp != null ? f(x.temp) + ' °C' : '–'}${x.hum != null ? ' · ' + f(x.hum, 0) + '%' : ''}</b></div>`).join('')}</div>`;
   h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i] && chOk(d, i)); const unk = d.names.filter((_, i) => !chOk(d, i)).length; return `<div class="row"><span><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> ${esc(d.name)}</span><span class="sub">${unk === d.names.length ? '<span class="warn">estado sin confirmar</span>' : (on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado') + (unk ? ` <span class="warn">(${unk} sin confirmar)</span>` : '')}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.39</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.40</div>`;
   return h;
 }
 
@@ -1026,37 +1027,47 @@ function flowSvg() {
   // lo que entra en la batería menos lo que dan las placas: si sobra, viene de fuera (alternador o 230 V); si falta, se consume
   const net = b ? batA - solA : 0;
   const extA = net > 0.5 ? net : 0, useA = b ? Math.max(0, solA - batA) : 0;
-  const fs = conCfg.fs || 1, W = 640, H = Math.round(460 + (fs - 1) * 120), cx = 320, by = Math.round(228 + (fs - 1) * 40), act = a => Math.abs(a) > 0.3;
-  const vy = 34 + 26 * fs, sy = vy + 6 + 13 * fs, ly = 40 + 6 * fs, byy = H - 96 - Math.round((fs - 1) * 30), un = v => `<tspan style="font-size:${(13 * fs).toFixed(1)}px" fill="var(--ink2)"> ${v}</tspan>`;
+  const fs0 = conCfg.fs || 1, pcw = (document.querySelector('.flow') || {}).clientWidth || (innerWidth < 900 ? innerWidth - 24 : Math.min(innerWidth, 1400) * .54) - 36;
+  const W = Math.round(Math.max(420, Math.min(640, pcw * 1.15))), nr = W < 600, fs = nr ? Math.min(fs0, 1.2) : fs0;
+  const H = Math.round(372 + 142 * fs), cx = Math.round(W / 2), R0 = 36, by = Math.round(240 + (fs - 1) * 40), act = a => Math.abs(a) > 0.3;
+  const vy = R0 + 8 + 26 * fs, sy = vy + 8 + 14 * fs, ly = R0 + 12 + 8 * fs, byy = by + 112 + Math.round(62 * fs), un = v => `<tspan style="font-size:${(15 * fs).toFixed(1)}px" fill="var(--ink2)"> ${v}</tspan>`;
+  const GIN = 'var(--good)', GOUT = 'var(--bad)';
+  // flecha (triángulo) en el punto x,y apuntando hacia dx,dy
+  const arw = (x, y, dx, dy, col, a) => act(a) ? `<path class="arw" d="M${dx * 11},${dy * 11} L${-dx * 7 - dy * 9},${-dy * 7 + dx * 9} L${-dx * 7 + dy * 9},${-dy * 7 - dx * 9} Z" transform="translate(${x},${y})" fill="${col}" filter="url(#glw)"/>` : '';
   const spd = a => Math.max(0.4, Math.min(2.4, 5 / Math.max(0.5, Math.abs(a)))).toFixed(2);
   const ph = d => `animation-duration:${d}s;animation-delay:-${((Date.now() / 1000) % d).toFixed(2)}s`;
   const line = (d, col, a, rev) => `<path class="trk" d="${d}"/><path class="fl ${act(a) ? '' : 'off'} ${rev ? 'rev' : ''}" d="${d}" filter="url(#glw)" style="stroke:${col};${ph(spd(a))}"/>`;
   const node = (x, y, ic, col, on, lb, vl, sb, extra = '') => `<text class="lb" x="${x}" y="${y - ly}" text-anchor="middle">${esc(lb).toUpperCase()}</text>
-    <circle cx="${x}" cy="${y}" r="32" fill="${on ? col : 'none'}" fill-opacity=".12" stroke="${on ? col : 'var(--line)'}" stroke-width="2" ${on ? 'filter="url(#glw)"' : ''}/>
-    <g transform="translate(${x - 17},${y - 17}) scale(1.06)" fill="none" stroke="${on ? col : 'var(--ink2)'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[ic] || ''}${extra}</g>
+    <circle cx="${x}" cy="${y}" r="${R0}" fill="${on ? col : 'none'}" fill-opacity=".12" stroke="${on ? col : 'var(--line)'}" stroke-width="2" ${on ? 'filter="url(#glw)"' : ''}/>
+    <g transform="translate(${x - 20},${y - 20}) scale(1.25)" fill="none" stroke="${on ? col : 'var(--ink2)'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[ic] || ''}${extra}</g>
     <text class="vl" x="${x}" y="${y + vy}" text-anchor="middle" style="fill:${on ? col : 'var(--ink)'}">${vl}</text>
     ${sb ? `<text class="sb" x="${x}" y="${y + sy}" text-anchor="middle">${sb}</text>` : ''}`;
-  let g = `<defs><filter id="glw" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+  let g = `<defs><filter id="glw" filterUnits="userSpaceOnUse" x="-60" y="-60" width="${W + 120}" height="${H + 120}"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
   // placas arriba
-  const ns = Math.max(1, sols.length), gap = Math.min(170 * fs, (W - 120) / ns);
+  const ns = Math.max(1, sols.length), gap = Math.min(170 * fs, (W - 110) / ns), py = 66;
   sols.forEach((x, i) => { const px = cx + (i - (ns - 1) / 2) * gap, a = fresh(x.time) ? x.a || 0 : 0, w = fresh(x.time) ? x.w : null;
-    g += line(`M${px},${Math.round(62 + sy + 10)} L${px},${by - 28} Q${px},${by} ${px === cx ? cx : cx + Math.sign(px - cx) * 28},${by}`, 'var(--sol)', a);
-    g += node(px, 62, 'sun', 'var(--sol)', act(a), x.name || 'Placas', w != null ? `${w}${un('W')}` : '–', `${f(a, 1)} A`); });
-  if (!sols.length) g += node(cx, 62, 'sun', 'var(--sol)', false, 'Placas', '–', 'sin regulador');
+    const y0 = Math.round(py + sy + 10);
+    g += line(`M${px},${y0} L${px},${by - 50} C${px},${by - 18} ${cx},${by - 36} ${cx},${by - 9}`, GIN, a);
+    g += arw(px, Math.round((y0 + by - 50) / 2), 0, 1, GIN, a);
+    g += node(px, py, 'sun', 'var(--sol)', act(a), x.name || 'Placas', w != null ? `${w}${un('W')}` : '–', `${f(a, 1)} A`); });
+  if (!sols.length) g += node(cx, py, 'sun', 'var(--sol)', false, 'Placas', '–', 'sin regulador');
   // alternador / 230 V a la izquierda, consumo a la derecha
-  g += line(`M118,${by} L${cx - 9},${by}`, 'var(--s1)', extA);
-  g += node(74, by, 'van', 'var(--s1)', act(extA), fs > 1.1 ? 'Alternador' : 'Alternador · 230V', `${f(extA * V, 0)}${un('W')}`, extA ? `${f(extA, 1)} A` : 'parado');
-  g += line(`M${cx + 9},${by} L522,${by}`, 'var(--use)', useA);
-  g += node(566, by, 'home', 'var(--use)', act(useA), 'Consumo', `${f(useA * V, 0)}${un('W')}`, `${f(useA, 1)} A${extA ? ' · mín.' : ''}`);
+  const sx = Math.round(Math.max(R0 + 34, 52 * fs + 8)), ex = sx + R0 + 10;
+  g += line(`M${ex},${by} L${cx - 9},${by}`, GIN, extA) + arw(Math.round((ex + cx) / 2), by, 1, 0, GIN, extA);
+  g += node(sx, by, 'van', 'var(--s1)', act(extA), fs > 1.1 || nr ? 'Alternador' : 'Alternador · 230V', `${f(extA * V, 0)}${un('W')}`, extA ? `${f(extA, 1)} A` : 'parado');
+  g += line(`M${cx + 9},${by} L${W - ex},${by}`, GOUT, useA) + arw(Math.round((cx + W - ex) / 2), by, 1, 0, GOUT, useA);
+  g += node(W - sx, by, 'home', 'var(--use)', act(useA), 'Consumo', `${f(useA * V, 0)}${un('W')}`, `${f(useA, 1)} A${extA ? ' · mín.' : ''}`);
   g += `<circle cx="${cx}" cy="${by}" r="8" fill="var(--bg)" stroke="var(--ink2)" stroke-width="2"/>`;
   // baterías abajo, con el dibujo lleno según la carga
-  const list = bats.length ? bats : (b ? [Object.assign({ name: 'Batería' }, b)] : []), nb = Math.max(1, list.length), bg = Math.min(190 * fs, 440 / nb);
-  list.forEach((x, i) => { const bx = cx + (i - (nb - 1) / 2) * bg, a = x.a || 0, o = !fresh(x.time), col = a >= -0.3 ? 'var(--good)' : 'var(--warn)', sc = socColor(x.soc, o);
-    g += line(`M${cx},${by + 8} L${cx},${by + 30} Q${cx},${by + 44} ${bx},${by + 48} L${bx},${(byy - ly - 12 * fs - 2).toFixed(0)}`, col, a, a < 0);
+  const list = bats.length ? bats : (b ? [Object.assign({ name: 'Batería' }, b)] : []), nb = Math.max(1, list.length), bg = Math.min(190 * fs, (W - 170) / nb);
+  list.forEach((x, i) => { const bx = cx + (i - (nb - 1) / 2) * bg, a = x.a || 0, o = !fresh(x.time), col = a >= 0 ? GIN : GOUT, sc = socColor(x.soc, o);
+    const yb = Math.round(byy - ly - 14 * fs - 2);
+    g += line(`M${cx},${by + 8} L${cx},${by + 30} Q${cx},${by + 44} ${bx},${by + 48} L${bx},${yb}`, col, a, a < 0);
+    g += arw(bx, Math.round((by + 48 + yb) / 2), 0, a < 0 ? -1 : 1, col, a);
     const lvl = `<rect x="5.6" y="11.4" width="${(16.8 * Math.max(0, Math.min(100, x.soc || 0)) / 100).toFixed(1)}" height="9.2" rx="1.4" fill="${sc}" stroke="none"/>`;
     g += node(bx, byy, 'bat', sc, !o, x.name || 'Batería', `${x.soc != null ? x.soc : '–'}${un('%')}`, `${a > 0 ? '+' : ''}${f(a, 1)} A · ${f(x.v, 1)} V`, '<rect x="3.5" y="9.5" width="21" height="13" rx="3"/><path d="M27.5 13.5 v5"/>' + lvl); });
   if (!list.length) g += node(cx, byy, 'bat', 'var(--ink2)', false, 'Batería', '–', esc(st.bmsState || 'sin datos'), '<rect x="3.5" y="9.5" width="21" height="13" rx="3"/><path d="M27.5 13.5 v5"/>');
-  return `<svg viewBox="0 -${Math.round(8 + 10 * (fs - 1))} ${W} ${H + Math.round(8 + 10 * (fs - 1))}">${g}</svg>`;
+  return `<svg viewBox="0 -${Math.round(8 + 10 * (fs - 1))} ${W} ${H + Math.round(8 + 10 * (fs - 1))}" style="--ft:${fs}">${g}</svg>`;
 }
 function wFlow() {
   const b = st.bms, ok = b && fresh(b.time);
