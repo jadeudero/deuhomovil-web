@@ -78,7 +78,30 @@ body.con{--bg:#0b1017;--card:rgba(255,255,255,.045);--ink:#e9eef3;--ink2:#8794a3
 body.con.arena{--bg:#efe9df;--card:rgba(255,255,255,.62);--ink:#2b2620;--ink2:#857a6c;--line:rgba(60,45,30,.10);
   --good:#2e9d5b;--warn:#c9770c;--bad:#d04a3c;--sol:#e08a12;--s1:#2f7ad1;--use:#d9643f;color-scheme:light;
   background:radial-gradient(1000px 600px at 0% -10%,#fffaf2 0%,transparent 60%),radial-gradient(900px 600px at 110% 110%,#e3d6c3 0%,transparent 60%),#efe9df;background-attachment:fixed}
-html:has(body.con){background:#0b1017}html:has(body.con.arena){background:#efe9df}
+/* Madera clara: encimera crema, piel chocolate, madera miel y vivos cobre */
+body.con.crema{--bg:#efe6d6;--card:rgba(252,248,240,.82);--ink:#3a2a22;--ink2:#8c7464;--line:rgba(90,60,40,.13);
+  --good:#5f8a47;--warn:#b8742f;--bad:#b4473a;--sol:#c47f2c;--s1:#5d84a0;--use:#b5623f;--wood1:#e2b07c;--wood2:#c98c5a;color-scheme:light;
+  background:radial-gradient(1100px 700px at 0% -10%,#fbf6ee 0%,transparent 60%),radial-gradient(1000px 700px at 110% 110%,#e2cfb3 0%,transparent 62%),#efe6d6;background-attachment:fixed}
+/* Madera oscura: piel chocolate, letras crema */
+body.con.choco{--bg:#2a1e19;--card:rgba(244,232,212,.055);--ink:#f3e7d3;--ink2:#b9a28a;--line:rgba(244,232,212,.11);
+  --good:#9cc47e;--warn:#e6a85c;--bad:#ee8a76;--sol:#e6a65c;--s1:#93b6c8;--use:#dd9070;--wood1:#d9a066;--wood2:#a86f45;color-scheme:dark;
+  background:radial-gradient(1100px 650px at 5% -15%,#4a352b 0%,transparent 60%),radial-gradient(900px 600px at 110% 115%,#3b2a22 0%,transparent 60%),#2a1e19;background-attachment:fixed}
+html:has(body.con){background:#0b1017}html:has(body.con.arena){background:#efe9df}html:has(body.con.crema){background:#efe6d6}html:has(body.con.choco){background:#2a1e19}
+/* toques clásicos de los temas de madera */
+body.con.crema .pc,body.con.choco .pc{border-radius:20px;position:relative;overflow:hidden}
+body.con.crema .pc:before,body.con.choco .pc:before{content:"";position:absolute;left:0;right:0;top:0;height:4px;
+  background:linear-gradient(90deg,var(--wood2),var(--wood1) 30%,var(--wood2) 55%,var(--wood1) 80%,var(--wood2))}
+body.con.crema .pc{box-shadow:0 6px 20px rgba(90,60,30,.10)}
+body.con.crema .ctop .clk,body.con.choco .ctop .clk,body.con.crema .pnum,body.con.choco .pnum,body.con.crema .pclim .t,body.con.choco .pclim .t,body.con.crema .flow .vl,body.con.choco .flow .vl{
+  font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;font-weight:400;letter-spacing:0}
+body.con.crema .pc h3,body.con.choco .pc h3{color:var(--wood2);letter-spacing:.18em}
+body.con.choco .pc h3{color:var(--wood1)}
+body.con.crema .ptile.on,body.con.choco .ptile.on{background:linear-gradient(150deg,var(--wood1),var(--wood2));border-color:var(--wood2);color:#fffaf2;box-shadow:0 4px 16px color-mix(in srgb,var(--wood2) 35%,transparent)}
+body.con.crema .ptile.on i,body.con.choco .ptile.on i{color:#fff4e3}
+body.con.crema .ptile.on:before,body.con.choco .ptile.on:before{background:#fff4d6;box-shadow:0 0 10px #ffe2a8}
+body.con.crema .pclim>div,body.con.crema .ptile{background:#f3e9d8}
+body.con.crema .hbar div i,body.con.choco .hbar div i{background:var(--wood2)}
+body.con.crema header img,body.con.choco header img{filter:sepia(.5) saturate(.8)}
 body.con header{background:transparent;color:var(--ink);position:static}
 body.con header img{opacity:.85}
 body.con nav{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top-color:var(--line)}
@@ -154,7 +177,7 @@ body.con .btn{border-radius:14px}
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 34;
+const WEBV = 35;
 (async () => { try {
   const r = await fetch('version.txt?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
   const v = parseInt(await r.text()); const k = 'dhmUpd' + v;
@@ -247,8 +270,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && cl
 
 // ---------- pantallas ----------
 function nav() {
-  document.body.classList.toggle('night', tab === 8 && conNight());
-  document.body.classList.toggle('arena', tab === 8 && conCfg.theme === 'arena' && !conNight());
+  conTheme();
   conWake(tab === 8);
   try { if (tab === 8) localStorage.setItem('deuho_panel', '1'); else if (tab < 6) localStorage.removeItem('deuho_panel'); } catch (e) {}
   $('#nav').innerHTML = NAVT.map(([i, t]) => `<button data-t="${i}" class="${i === tab ? 'on' : ''}">${t}</button>`).join('');
@@ -282,7 +304,7 @@ function summary() {
   if (st.sensors && st.sensors.length) h += `<div class="card"><h2>🌡️ Clima</h2>${st.sensors.map(x => `<div class="row"><span>${esc(x.name)}</span><b>${x.temp != null ? f(x.temp) + ' °C' : '–'}${x.hum != null ? ' · ' + f(x.hum, 0) + '%' : ''}</b></div>`).join('')}</div>`;
   h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i] && chOk(d, i)); const unk = d.names.filter((_, i) => !chOk(d, i)).length; return `<div class="row"><span><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> ${esc(d.name)}</span><span class="sub">${unk === d.names.length ? '<span class="warn">estado sin confirmar</span>' : (on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado') + (unk ? ` <span class="warn">(${unk} sin confirmar)</span>` : '')}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.34</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.35</div>`;
   return h;
 }
 
@@ -950,6 +972,12 @@ let conCfg = (() => { try { return JSON.parse(localStorage.getItem('deuho_consol
 Object.keys(CW).forEach(k => { if (!conCfg.order.includes(k) && !conCfg.off.includes(k)) conCfg.off.push(k); });
 let conEdit = false, conNightPref = (() => { try { return localStorage.getItem('deuho_night') || 'auto'; } catch (e) { return 'auto'; } })();
 const pBusy = {};
+function conTheme() {
+  const on = tab === 8, n = on && conNight(), th = conCfg.theme || 'crema', wood = th === 'crema' || th === 'choco';
+  const cur = !on ? '' : n ? (wood ? 'choco' : 'grafito') : th;
+  ['arena', 'crema', 'choco'].forEach(c => document.body.classList.toggle(c, cur === c));
+  document.body.classList.toggle('night', n);
+}
 function conSave() { try { localStorage.setItem('deuho_console', JSON.stringify(conCfg)); } catch (e) {} }
 function conNight() { if (conNightPref === 'on') return true; if (conNightPref === 'off') return false; const h = new Date().getHours(); return h >= 22 || h < 7; }
 let wakeLock = null;
@@ -1073,7 +1101,8 @@ function conEditor() {
     ${conCfg.order.map((k, i) => row(k, true, i, conCfg.order.length)).join('')}${conCfg.off.map(k => row(k, false)).join('')}`;
   const rel = st.relays || [];
   if (rel.length) h += `<div class="sub" style="margin:12px 0 6px">Canales que salen en «Accesos a relés»:</div>${rel.map(d => `<div style="margin:6px 0"><b>${esc(d.name)}</b><div class="chk">${d.names.map((n, i) => `<label><input type="checkbox" data-cc="${esc(chKey(d, i))}" ${!conCfg.ch || conCfg.ch.includes(chKey(d, i)) ? 'checked' : ''}> ${esc(n)}</label>`).join('')}</div></div>`).join('')}`;
-  h += `<div class="sub" style="margin:14px 0 6px">Estilo</div><div class="seg"><button class="btn ${conCfg.theme !== 'arena' ? '' : 'alt'}" data-cth="grafito">Grafito (oscuro)</button><button class="btn ${conCfg.theme === 'arena' ? '' : 'alt'}" data-cth="arena">Arena (claro)</button></div><div class="sub">De noche (o con 🌙) siempre se pone oscuro y más tenue.</div>`;
+  const th = conCfg.theme || 'crema', tb = (k, t) => `<button class="btn ${th === k ? '' : 'alt'}" data-cth="${k}">${t}</button>`;
+  h += `<div class="sub" style="margin:14px 0 6px">Estilo</div><div class="seg">${tb('crema', 'Madera clara')}${tb('choco', 'Madera oscura')}</div><div class="seg">${tb('grafito', 'Grafito')}${tb('arena', 'Arena')}</div><div class="sub">De noche (o con 🌙) se pone oscuro y más tenue: «Madera oscura» si usas madera, «Grafito» si no.</div>`;
   return h + `<button class="btn" id="cdone" style="width:100%;margin-top:12px">Hecho</button></div>`;
 }
 function consolePage() {
@@ -1108,7 +1137,7 @@ function bindConsole() {
     ch = el.checked ? [...new Set([...ch, el.dataset.cc])] : ch.filter(x => x !== el.dataset.cc);
     conCfg.ch = ch.length === all.length && all.every(x => ch.includes(x)) ? null : ch; conSave(); });
 }
-setInterval(() => { if (tab !== 8) return; const c = $('#pclock'); if (c) c.textContent = pClock(); document.body.classList.toggle('night', conNight()); document.body.classList.toggle('arena', conCfg.theme === 'arena' && !conNight()); }, 15000);
+setInterval(() => { if (tab !== 8) return; const c = $('#pclock'); if (c) c.textContent = pClock(); conTheme(); }, 15000);
 load(); nav(); render(); if (cfg) connect();
 }
 </script>
