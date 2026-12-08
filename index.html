@@ -186,7 +186,7 @@ body.con main .sub{font-size:calc(13px*var(--fs,1))}
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 43;
+const WEBV = 44;
 (async () => { try {
   const r = await fetch('version.txt?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
   const v = parseInt(await r.text()); const k = 'dhmUpd' + v;
@@ -314,15 +314,16 @@ function summary() {
   if (st.sensors && st.sensors.length) h += `<div class="card"><h2>🌡️ Clima</h2>${st.sensors.map(x => `<div class="row"><span>${esc(x.name)}</span><b>${x.temp != null ? f(x.temp) + ' °C' : '–'}${x.hum != null ? ' · ' + f(x.hum, 0) + '%' : ''}</b></div>`).join('')}</div>`;
   h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i] && chOk(d, i)); const unk = d.names.filter((_, i) => !chOk(d, i)).length; return `<div class="row"><span><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> ${esc(d.name)}</span><span class="sub">${unk === d.names.length ? '<span class="warn">estado sin confirmar</span>' : (on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado') + (unk ? ` <span class="warn">(${unk} sin confirmar)</span>` : '')}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.43</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.44</div>`;
   return h;
 }
 
 function rangeSeg() { return `<div class="seg">${[6, 24, 168].map(x => `<button class="btn ${x === histH ? '' : 'alt'}" data-h="${x}">${x === 168 ? '7 días' : x + ' h'}</button>`).join('')}</div>`; }
 function switches(x) {
   if (!canCtl() || x.sw === false || x.chg == null) return '';
-  return `<div class="row"><span>Carga</span><label class="sw"><input type="checkbox" data-bms="charge" data-mac="${esc(x.id)}" data-bn="${esc(x.name)}" ${x.chg ? 'checked' : ''}><span></span></label></div>
-    <div class="row"><span>Descarga</span><label class="sw"><input type="checkbox" data-bms="discharge" data-mac="${esc(x.id)}" data-bn="${esc(x.name)}" ${x.dsg ? 'checked' : ''}><span></span></label></div>`;
+  // botones explícitos (activar / cortar): no dependen de que el estado leído sea el correcto
+  const bb = (reg, lb, v) => `<div class="row"><span>${lb}: <b style="color:${v ? 'var(--good)' : 'var(--bad)'}">${v ? 'ON' : 'OFF'}</b></span><span style="display:flex;gap:6px"><button class="btn ${v ? 'alt' : ''}" style="padding:6px 12px" data-bms="${reg}" data-on="1" data-mac="${esc(x.id)}" data-bn="${esc(x.name)}">Activar</button><button class="btn ${v ? '' : 'alt'}" style="padding:6px 12px" data-bms="${reg}" data-on="0" data-mac="${esc(x.id)}" data-bn="${esc(x.name)}">Cortar</button></span></div>`;
+  return bb('charge', 'Carga', x.chg) + bb('discharge', 'Descarga', x.dsg);
 }
 function cellsHtml(x) {
   if (!x.cells || !x.cells.length) return '';
@@ -530,11 +531,11 @@ function bind() {
     send({ op: 'relay', id: el.dataset.dev, outlet: +el.dataset.out, on }, r => { el.disabled = false; if (!r.ok) { el.checked = !on; toast('Error: ' + r.msg); } else toast('Hecho ✔'); });
     setTimeout(() => { if (el.disabled) { el.disabled = false; toast('Sin respuesta de la autocaravana'); } }, 15000);
   });
-  document.querySelectorAll('[data-bms]').forEach(el => el.onchange = () => {
-    const on = el.checked, name = el.dataset.bms === 'charge' ? 'la CARGA' : 'la DESCARGA', bn = el.dataset.bn || 'batería';
+  document.querySelectorAll('[data-bms]').forEach(el => el.onclick = () => {
+    const on = el.dataset.on === '1', name = el.dataset.bms === 'charge' ? 'la CARGA' : 'la DESCARGA', bn = el.dataset.bn || 'batería';
     let ok = confirm(`¿${on ? 'Activar' : 'Desactivar'} ${name} de ${bn === 'batería' ? 'la batería' : bn}?`);
     if (ok && !on && el.dataset.bms === 'discharge') ok = confirm('¿Seguro? Se cortará la corriente a todo, y si el móvil de la autocaravana depende de la batería perderás la conexión.');
-    if (!ok) { el.checked = !on; return; }
+    if (!ok) return;
     send({ op: 'bms', reg: el.dataset.bms, on, mac: el.dataset.mac || '' }, r => toast(r.ok ? 'Orden enviada ✔' : 'Error: ' + r.msg));
   });
   document.querySelectorAll('[data-h]').forEach(el => el.onclick = () => { histH = +el.dataset.h; hist = null; render(); askHistory(); });
