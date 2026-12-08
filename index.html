@@ -116,10 +116,10 @@ body.con .toast{background:rgba(20,26,34,.92)}
 .ccol{display:flex;flex-direction:column;gap:14px}
 .pc{background:linear-gradient(160deg,color-mix(in srgb,var(--card) 140%,transparent),var(--card));border:1px solid var(--line);border-radius:24px;padding:16px 18px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.18)}
 body.con.arena .pc{box-shadow:0 8px 24px rgba(80,60,30,.08)}
-.pc h3{margin:0 0 10px;font-size:12px;color:var(--ink2);font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+.pc h3{margin:0 0 10px;font-size:calc(12px*var(--fs,1));color:var(--ink2);font-weight:600;letter-spacing:.14em;text-transform:uppercase}
 .ctop{display:flex;align-items:center;gap:14px;margin:0 2px 14px}
-.ctop .clk{font-size:clamp(40px,6vw,72px);font-weight:200;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:.95}
-.ctop .dt{color:var(--ink2);font-size:15px;flex:1;letter-spacing:.02em}
+.ctop .clk{font-size:calc(clamp(40px,6vw,72px)*var(--fs,1));font-weight:200;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:.95}
+.ctop .dt{color:var(--ink2);font-size:calc(15px*var(--fs,1));flex:1;letter-spacing:.02em}
 .ctop button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;min-width:48px;min-height:48px;font-size:19px}
 .flow svg{width:100%;height:auto;display:block;overflow:visible}
 .flow .trk{fill:none;stroke:var(--line);stroke-width:6;stroke-linecap:round}
@@ -128,38 +128,39 @@ body.con.arena .pc{box-shadow:0 8px 24px rgba(80,60,30,.08)}
 .flow .fl.rev{animation-direction:reverse}
 @keyframes fdash{to{stroke-dashoffset:-16}}
 .flow text{fill:var(--ink);font-family:inherit}
-.flow .lb{fill:var(--ink2);font-size:12px;letter-spacing:.06em}
-.flow .vl{font-size:24px;font-weight:300;letter-spacing:-.01em}
-.flow .sb{fill:var(--ink2);font-size:12.5px}
-.ftxt{display:flex;justify-content:center;gap:10px 24px;flex-wrap:wrap;margin-top:6px;color:var(--ink2);font-size:14px}
+.flow .lb{fill:var(--ink2);font-size:calc(12px*var(--fs,1));letter-spacing:.06em}
+.flow .vl{font-size:calc(24px*var(--fs,1));font-weight:300;letter-spacing:-.01em}
+.flow .sb{fill:var(--ink2);font-size:calc(12.5px*var(--fs,1))}
+.ftxt{display:flex;justify-content:center;gap:10px 24px;flex-wrap:wrap;margin-top:6px;color:var(--ink2);font-size:calc(14px*var(--fs,1))}
 .ftxt b{color:var(--ink);font-weight:500}
-.pkv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:16px;font-variant-numeric:tabular-nums}
+.pkv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:calc(16px*var(--fs,1));font-variant-numeric:tabular-nums}
 .pkv span{color:var(--ink2)}.pkv b{text-align:right;white-space:nowrap;font-weight:500}
-.pnum{font-size:clamp(44px,6vw,72px);font-weight:200;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pnum{font-size:calc(clamp(44px,6vw,72px)*var(--fs,1));font-weight:200;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .pnum small{font-size:.4em;font-weight:400;color:var(--ink2);margin-left:4px}
-.pclim{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.pclim{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(150px*var(--fs,1)),1fr));gap:12px}
 .pclim>div{background:color-mix(in srgb,var(--ink) 4%,transparent);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
-.pclim small{display:flex;align-items:center;gap:6px;color:var(--ink2);font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+.pclim small{display:flex;align-items:center;gap:6px;color:var(--ink2);font-size:calc(12px*var(--fs,1));font-weight:600;letter-spacing:.12em;text-transform:uppercase}
 .pclim small svg{width:16px;height:16px}
-.pclim .t{font-size:clamp(46px,6vw,74px);font-weight:200;line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.pclim .t{font-size:calc(clamp(46px,6vw,74px)*var(--fs,1));font-weight:200;line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .pclim .t sup{font-size:.42em;font-weight:300;vertical-align:.95em;margin-left:2px;color:var(--ink2)}
-.hbar{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink2);margin-top:4px}
+.hbar{display:flex;align-items:center;gap:8px;font-size:calc(14px*var(--fs,1));color:var(--ink2);margin-top:4px}
 .hbar div{flex:1;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.hbar div i{display:block;height:100%;background:var(--s1);border-radius:2px}
-.ptiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
-.ptile{border:1px solid var(--line);border-radius:18px;min-height:76px;padding:10px 12px;text-align:left;font:500 15px/1.25 inherit;background:color-mix(in srgb,var(--ink) 4%,transparent);color:var(--ink);position:relative;transition:background .2s,box-shadow .2s}
+.ptiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(128px*var(--fs,1)),1fr));gap:10px}
+.ptile{border:1px solid var(--line);border-radius:18px;min-height:calc(76px*var(--fs,1));padding:10px 12px;text-align:left;font:500 calc(15px*var(--fs,1))/1.25 inherit;background:color-mix(in srgb,var(--ink) 4%,transparent);color:var(--ink);position:relative;transition:background .2s,box-shadow .2s}
 .ptile:before{content:"";position:absolute;right:12px;top:12px;width:9px;height:9px;border-radius:50%;background:var(--line)}
-.ptile i{display:block;font-style:normal;font-size:12px;font-weight:500;margin-top:6px;color:var(--ink2);letter-spacing:.04em}
+.ptile i{display:block;font-style:normal;font-size:calc(12px*var(--fs,1));font-weight:500;margin-top:6px;color:var(--ink2);letter-spacing:.04em}
 .ptile.on{background:linear-gradient(150deg,color-mix(in srgb,var(--good) 26%,transparent),color-mix(in srgb,var(--good) 10%,transparent));border-color:color-mix(in srgb,var(--good) 55%,transparent);box-shadow:0 0 22px color-mix(in srgb,var(--good) 22%,transparent)}
 .ptile.on:before{background:var(--good);box-shadow:0 0 10px var(--good)}
 .ptile.on i{color:var(--good)}
 .ptile.unk{border-style:dashed;border-color:var(--warn)}
 .ptile.busy{opacity:.55}.ptile:disabled{opacity:.45}
-.pmsg{font-size:15px;padding:6px 0;border-top:1px solid var(--line)}.pmsg:first-of-type{border-top:0}
+.pmsg{font-size:calc(15px*var(--fs,1));padding:6px 0;border-top:1px solid var(--line)}.pmsg:first-of-type{border-top:0}
 .cfgl{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.cfgl:first-of-type{border-top:0}
 .cfgl label{flex:1;display:flex;align-items:center;gap:8px;font-size:16px}
 .cfgl button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;min-width:40px;min-height:38px;font-size:16px}
 .chk{display:flex;flex-wrap:wrap;gap:6px}.chk label{display:flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);padding:6px 10px;border-radius:10px;font-size:14px}
 body.con .btn{border-radius:14px}
+body.con main .sub{font-size:calc(13px*var(--fs,1))}
 </style>
 </head>
 <body>
@@ -179,7 +180,7 @@ body.con .btn{border-radius:14px}
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 36;
+const WEBV = 37;
 (async () => { try {
   const r = await fetch('version.txt?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
   const v = parseInt(await r.text()); const k = 'dhmUpd' + v;
@@ -306,7 +307,7 @@ function summary() {
   if (st.sensors && st.sensors.length) h += `<div class="card"><h2>🌡️ Clima</h2>${st.sensors.map(x => `<div class="row"><span>${esc(x.name)}</span><b>${x.temp != null ? f(x.temp) + ' °C' : '–'}${x.hum != null ? ' · ' + f(x.hum, 0) + '%' : ''}</b></div>`).join('')}</div>`;
   h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i] && chOk(d, i)); const unk = d.names.filter((_, i) => !chOk(d, i)).length; return `<div class="row"><span><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> ${esc(d.name)}</span><span class="sub">${unk === d.names.length ? '<span class="warn">estado sin confirmar</span>' : (on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado') + (unk ? ` <span class="warn">(${unk} sin confirmar)</span>` : '')}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.36</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.37</div>`;
   return h;
 }
 
@@ -979,6 +980,7 @@ function conTheme() {
   const cur = !on ? '' : n ? (wood ? 'choco' : 'grafito') : th;
   ['arena', 'crema', 'choco'].forEach(c => document.body.classList.toggle(c, cur === c));
   document.body.classList.toggle('night', n);
+  document.body.style.setProperty('--fs', on ? String(conCfg.fs || 1) : '1');
 }
 function conSave() { try { localStorage.setItem('deuho_console', JSON.stringify(conCfg)); } catch (e) {} }
 function conNight() { if (conNightPref === 'on') return true; if (conNightPref === 'off') return false; const h = new Date().getHours(); return h >= 22 || h < 7; }
@@ -1018,36 +1020,37 @@ function flowSvg() {
   // lo que entra en la batería menos lo que dan las placas: si sobra, viene de fuera (alternador o 230 V); si falta, se consume
   const net = b ? batA - solA : 0;
   const extA = net > 0.5 ? net : 0, useA = b ? Math.max(0, solA - batA) : 0;
-  const W = 640, H = 460, cx = 320, by = 228, act = a => Math.abs(a) > 0.3;
+  const fs = conCfg.fs || 1, W = 640, H = Math.round(460 + (fs - 1) * 120), cx = 320, by = Math.round(228 + (fs - 1) * 40), act = a => Math.abs(a) > 0.3;
+  const vy = 34 + 26 * fs, sy = vy + 6 + 13 * fs, ly = 40 + 6 * fs, byy = H - 96 - Math.round((fs - 1) * 30), un = v => `<tspan style="font-size:${(13 * fs).toFixed(1)}px" fill="var(--ink2)"> ${v}</tspan>`;
   const spd = a => Math.max(0.4, Math.min(2.4, 5 / Math.max(0.5, Math.abs(a)))).toFixed(2);
   const ph = d => `animation-duration:${d}s;animation-delay:-${((Date.now() / 1000) % d).toFixed(2)}s`;
   const line = (d, col, a, rev) => `<path class="trk" d="${d}"/><path class="fl ${act(a) ? '' : 'off'} ${rev ? 'rev' : ''}" d="${d}" filter="url(#glw)" style="stroke:${col};${ph(spd(a))}"/>`;
-  const node = (x, y, ic, col, on, lb, vl, sb, extra = '') => `<text class="lb" x="${x}" y="${y - 44}" text-anchor="middle">${esc(lb).toUpperCase()}</text>
+  const node = (x, y, ic, col, on, lb, vl, sb, extra = '') => `<text class="lb" x="${x}" y="${y - ly}" text-anchor="middle">${esc(lb).toUpperCase()}</text>
     <circle cx="${x}" cy="${y}" r="32" fill="${on ? col : 'none'}" fill-opacity=".12" stroke="${on ? col : 'var(--line)'}" stroke-width="2" ${on ? 'filter="url(#glw)"' : ''}/>
     <g transform="translate(${x - 17},${y - 17}) scale(1.06)" fill="none" stroke="${on ? col : 'var(--ink2)'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[ic] || ''}${extra}</g>
-    <text class="vl" x="${x}" y="${y + 60}" text-anchor="middle" style="fill:${on ? col : 'var(--ink)'}">${vl}</text>
-    ${sb ? `<text class="sb" x="${x}" y="${y + 79}" text-anchor="middle">${sb}</text>` : ''}`;
+    <text class="vl" x="${x}" y="${y + vy}" text-anchor="middle" style="fill:${on ? col : 'var(--ink)'}">${vl}</text>
+    ${sb ? `<text class="sb" x="${x}" y="${y + sy}" text-anchor="middle">${sb}</text>` : ''}`;
   let g = `<defs><filter id="glw" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
   // placas arriba
-  const ns = Math.max(1, sols.length), gap = Math.min(170, (W - 120) / ns);
+  const ns = Math.max(1, sols.length), gap = Math.min(170 * fs, (W - 120) / ns);
   sols.forEach((x, i) => { const px = cx + (i - (ns - 1) / 2) * gap, a = fresh(x.time) ? x.a || 0 : 0, w = fresh(x.time) ? x.w : null;
-    g += line(`M${px},152 L${px},${by - 28} Q${px},${by} ${px === cx ? cx : cx + Math.sign(px - cx) * 28},${by}`, 'var(--sol)', a);
-    g += node(px, 62, 'sun', 'var(--sol)', act(a), x.name || 'Placas', w != null ? `${w}<tspan font-size="13" fill="var(--ink2)"> W</tspan>` : '–', `${f(a, 1)} A`); });
+    g += line(`M${px},${Math.round(62 + sy + 10)} L${px},${by - 28} Q${px},${by} ${px === cx ? cx : cx + Math.sign(px - cx) * 28},${by}`, 'var(--sol)', a);
+    g += node(px, 62, 'sun', 'var(--sol)', act(a), x.name || 'Placas', w != null ? `${w}${un('W')}` : '–', `${f(a, 1)} A`); });
   if (!sols.length) g += node(cx, 62, 'sun', 'var(--sol)', false, 'Placas', '–', 'sin regulador');
   // alternador / 230 V a la izquierda, consumo a la derecha
   g += line(`M118,${by} L${cx - 9},${by}`, 'var(--s1)', extA);
-  g += node(74, by, 'van', 'var(--s1)', act(extA), 'Alternador · 230V', `${f(extA * V, 0)}<tspan font-size="13" fill="var(--ink2)"> W</tspan>`, extA ? `${f(extA, 1)} A` : 'parado');
+  g += node(74, by, 'van', 'var(--s1)', act(extA), fs > 1.1 ? 'Alternador' : 'Alternador · 230V', `${f(extA * V, 0)}${un('W')}`, extA ? `${f(extA, 1)} A` : 'parado');
   g += line(`M${cx + 9},${by} L522,${by}`, 'var(--use)', useA);
-  g += node(566, by, 'home', 'var(--use)', act(useA), 'Consumo', `${f(useA * V, 0)}<tspan font-size="13" fill="var(--ink2)"> W</tspan>`, `${f(useA, 1)} A${extA ? ' · mín.' : ''}`);
+  g += node(566, by, 'home', 'var(--use)', act(useA), 'Consumo', `${f(useA * V, 0)}${un('W')}`, `${f(useA, 1)} A${extA ? ' · mín.' : ''}`);
   g += `<circle cx="${cx}" cy="${by}" r="8" fill="var(--bg)" stroke="var(--ink2)" stroke-width="2"/>`;
   // baterías abajo, con el dibujo lleno según la carga
-  const list = bats.length ? bats : (b ? [Object.assign({ name: 'Batería' }, b)] : []), nb = Math.max(1, list.length), bg = Math.min(190, 380 / nb);
+  const list = bats.length ? bats : (b ? [Object.assign({ name: 'Batería' }, b)] : []), nb = Math.max(1, list.length), bg = Math.min(190 * fs, 440 / nb);
   list.forEach((x, i) => { const bx = cx + (i - (nb - 1) / 2) * bg, a = x.a || 0, o = !fresh(x.time), col = a >= -0.3 ? 'var(--good)' : 'var(--warn)', sc = socColor(x.soc, o);
-    g += line(`M${cx},${by + 8} L${cx},${by + 30} Q${cx},${by + 44} ${bx},${by + 48} L${bx},${H - 154}`, col, a, a < 0);
+    g += line(`M${cx},${by + 8} L${cx},${by + 30} Q${cx},${by + 44} ${bx},${by + 48} L${bx},${(byy - ly - 12 * fs - 2).toFixed(0)}`, col, a, a < 0);
     const lvl = `<rect x="5.6" y="11.4" width="${(16.8 * Math.max(0, Math.min(100, x.soc || 0)) / 100).toFixed(1)}" height="9.2" rx="1.4" fill="${sc}" stroke="none"/>`;
-    g += node(bx, H - 96, 'bat', sc, !o, x.name || 'Batería', `${x.soc != null ? x.soc : '–'}<tspan font-size="13" fill="var(--ink2)"> %</tspan>`, `${a > 0 ? '+' : ''}${f(a, 1)} A · ${f(x.v, 1)} V`, '<rect x="3.5" y="9.5" width="21" height="13" rx="3"/><path d="M27.5 13.5 v5"/>' + lvl); });
-  if (!list.length) g += node(cx, H - 96, 'bat', 'var(--ink2)', false, 'Batería', '–', esc(st.bmsState || 'sin datos'), '<rect x="3.5" y="9.5" width="21" height="13" rx="3"/><path d="M27.5 13.5 v5"/>');
-  return `<svg viewBox="0 -8 ${W} ${H + 8}">${g}</svg>`;
+    g += node(bx, byy, 'bat', sc, !o, x.name || 'Batería', `${x.soc != null ? x.soc : '–'}${un('%')}`, `${a > 0 ? '+' : ''}${f(a, 1)} A · ${f(x.v, 1)} V`, '<rect x="3.5" y="9.5" width="21" height="13" rx="3"/><path d="M27.5 13.5 v5"/>' + lvl); });
+  if (!list.length) g += node(cx, byy, 'bat', 'var(--ink2)', false, 'Batería', '–', esc(st.bmsState || 'sin datos'), '<rect x="3.5" y="9.5" width="21" height="13" rx="3"/><path d="M27.5 13.5 v5"/>');
+  return `<svg viewBox="0 -${Math.round(8 + 10 * (fs - 1))} ${W} ${H + Math.round(8 + 10 * (fs - 1))}">${g}</svg>`;
 }
 function wFlow() {
   const b = st.bms, ok = b && fresh(b.time);
@@ -1106,6 +1109,8 @@ function conEditor() {
   if (rel.length) h += `<div id="crel" style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line)"><b>Relés y canales que se ven en la consola</b><div class="sub" style="margin-bottom:4px">Marca el relé entero o solo los canales que quieras.</div>${rel.map(d => { const all = d.names.every((_, i) => sel(d, i)), some = d.names.some((_, i) => sel(d, i));
     return `<div style="margin:10px 0"><label style="display:flex;align-items:center;gap:8px;font-weight:600"><input type="checkbox" data-cr="${esc(d.id)}" ${all ? 'checked' : ''} ${!all && some ? 'data-mixed="1"' : ''}> ${esc(d.name)}</label><div class="chk" style="margin:6px 0 0 26px">${d.names.map((n, i) => `<label><input type="checkbox" data-cc="${esc(chKey(d, i))}" ${sel(d, i) ? 'checked' : ''}> ${esc(n)}</label>`).join('')}</div></div>`; }).join('')}</div>`;
   const th = conCfg.theme || 'crema', tb = (k, t) => `<button class="btn ${th === k ? '' : 'alt'}" data-cth="${k}">${t}</button>`;
+  const fz = conCfg.fs || 1, fb = (v, t) => `<button class="btn ${fz === v ? '' : 'alt'}" data-cfs="${v}">${t}</button>`;
+  h += `<div class="sub" style="margin:14px 0 6px">Tamaño de letra</div><div class="seg">${fb(1, 'Normal')}${fb(1.2, 'Grande')}${fb(1.4, 'Muy grande')}${fb(1.6, 'Enorme')}</div>`;
   h += `<div class="sub" style="margin:14px 0 6px">Estilo</div><div class="seg">${tb('crema', 'Madera clara')}${tb('choco', 'Madera oscura')}</div><div class="seg">${tb('grafito', 'Grafito')}${tb('arena', 'Arena')}</div><div class="sub">De noche (o con 🌙) se pone oscuro y más tenue: «Madera oscura» si usas madera, «Grafito» si no.</div>`;
   return h + `<button class="btn" id="cdone" style="width:100%;margin-top:12px">Hecho</button></div>`;
 }
@@ -1127,6 +1132,7 @@ function bindConsole() {
   const nt = $('#pnight'); if (nt) nt.onclick = () => { conNightPref = { auto: 'on', on: 'off', off: 'auto' }[conNightPref]; try { localStorage.setItem('deuho_night', conNightPref); } catch (e) {}
     toast({ on: 'Modo noche', off: 'Modo día', auto: 'Noche automática (22 a 7 h)' }[conNightPref]); nav(); render(); };
   const ce = $('#cedit'); if (ce) ce.onclick = () => { conEdit = !conEdit; render(); };
+  document.querySelectorAll('[data-cfs]').forEach(el => el.onclick = () => { conCfg.fs = +el.dataset.cfs; conSave(); nav(); render(); });
   document.querySelectorAll('[data-cth]').forEach(el => el.onclick = () => { conCfg.theme = el.dataset.cth; conSave(); nav(); render(); });
   const cd = $('#cdone'); if (cd) cd.onclick = () => { conEdit = false; render(); scrollTo(0, 0); };
   document.querySelectorAll('[data-cw]').forEach(el => el.onchange = () => { const k = el.dataset.cw;
