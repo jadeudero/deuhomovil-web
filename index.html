@@ -72,46 +72,69 @@ input[type=text],input[type=password],textarea{width:100%;font:16px inherit;padd
 .vpg span{position:absolute;right:6px;bottom:4px;font-size:11px;color:#888}
 .vmsg{color:#fff;text-align:center;padding:40px 20px;font-size:16px}
 /* ---- consola (pestaña personalizable, pensada para una tablet en la pared) ---- */
-body.night{--bg:#05080c;--card:#0d141c;--ink:#c9d3dc;--ink2:#7d8a97;--line:#1d2834;color-scheme:dark}
-html:has(body.night){background:#05080c}
-body.con main{max-width:1400px}
-.cgrid{display:grid;gap:12px;grid-template-columns:1fr}
-@media (min-width:900px){.cgrid.two{grid-template-columns:1.15fr 1fr}}
-.ccol{display:flex;flex-direction:column;gap:12px}
-.pc{background:var(--card);border-radius:18px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
-.pc h3{margin:0 0 8px;font-size:14px;color:var(--ink2);font-weight:600;letter-spacing:.03em;text-transform:uppercase}
-.ctop{display:flex;align-items:center;gap:12px;margin-bottom:12px}
-.ctop .clk{font-size:clamp(30px,4.5vw,48px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
-.ctop .dt{color:var(--ink2);font-size:14px;flex:1}
-.ctop button{border:0;background:var(--card);color:var(--ink);border-radius:12px;min-width:48px;min-height:48px;font-size:20px}
-.flow svg{width:100%;height:auto;display:block}
-.flow .fl{fill:none;stroke-width:4;stroke-linecap:round;stroke-dasharray:2 12;animation:fdash 1s linear infinite}
-.flow .fl.off{stroke:var(--line)!important;stroke-dasharray:none;animation:none}
+body.con{--bg:#0b1017;--card:rgba(255,255,255,.045);--ink:#e9eef3;--ink2:#8794a3;--line:rgba(255,255,255,.08);
+  --good:#3ddc84;--warn:#ffb340;--bad:#ff6b6b;--sol:#ffb547;--s1:#5aa9ff;--use:#ff8a65;color-scheme:dark;
+  background:radial-gradient(1100px 620px at 8% -12%,#1b2a3c 0%,transparent 62%),radial-gradient(900px 520px at 108% 0%,#2b2214 0%,transparent 58%),radial-gradient(800px 600px at 50% 120%,#10261d 0%,transparent 60%),#0b1017;background-attachment:fixed}
+body.con.arena{--bg:#efe9df;--card:rgba(255,255,255,.62);--ink:#2b2620;--ink2:#857a6c;--line:rgba(60,45,30,.10);
+  --good:#2e9d5b;--warn:#c9770c;--bad:#d04a3c;--sol:#e08a12;--s1:#2f7ad1;--use:#d9643f;color-scheme:light;
+  background:radial-gradient(1000px 600px at 0% -10%,#fffaf2 0%,transparent 60%),radial-gradient(900px 600px at 110% 110%,#e3d6c3 0%,transparent 60%),#efe9df;background-attachment:fixed}
+html:has(body.con){background:#0b1017}html:has(body.con.arena){background:#efe9df}
+body.con header{background:transparent;color:var(--ink);position:static}
+body.con header img{opacity:.85}
+body.con nav{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top-color:var(--line)}
+body.con nav button{color:var(--ink2)}body.con nav button.on{color:var(--ink)}
+body.con main{max-width:1400px;padding-top:4px}
+body.con.night main{filter:brightness(.62) saturate(.8)}
+body.con .toast{background:rgba(20,26,34,.92)}
+.cgrid{display:grid;gap:14px;grid-template-columns:1fr}
+@media (min-width:900px){.cgrid.two{grid-template-columns:1.2fr 1fr}}
+.ccol{display:flex;flex-direction:column;gap:14px}
+.pc{background:linear-gradient(160deg,color-mix(in srgb,var(--card) 140%,transparent),var(--card));border:1px solid var(--line);border-radius:24px;padding:16px 18px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.18)}
+body.con.arena .pc{box-shadow:0 8px 24px rgba(80,60,30,.08)}
+.pc h3{margin:0 0 10px;font-size:12px;color:var(--ink2);font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+.ctop{display:flex;align-items:center;gap:14px;margin:0 2px 14px}
+.ctop .clk{font-size:clamp(40px,6vw,72px);font-weight:200;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:.95}
+.ctop .dt{color:var(--ink2);font-size:15px;flex:1;letter-spacing:.02em}
+.ctop button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;min-width:48px;min-height:48px;font-size:19px}
+.flow svg{width:100%;height:auto;display:block;overflow:visible}
+.flow .trk{fill:none;stroke:var(--line);stroke-width:6;stroke-linecap:round}
+.flow .fl{fill:none;stroke-width:5;stroke-linecap:round;stroke-dasharray:0 16;animation:fdash 1s linear infinite}
+.flow .fl.off{display:none}
 .flow .fl.rev{animation-direction:reverse}
-@keyframes fdash{to{stroke-dashoffset:-14}}
-.flow .nd{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+@keyframes fdash{to{stroke-dashoffset:-16}}
 .flow text{fill:var(--ink);font-family:inherit}
-.flow .lb{fill:var(--ink2);font-size:13px}
-.flow .vl{font-size:19px;font-weight:800}
-.pkv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:17px;font-variant-numeric:tabular-nums}
-.pkv span{color:var(--ink2)}.pkv b{text-align:right;white-space:nowrap}
-.pnum{font-size:clamp(36px,5vw,58px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
-.pclim{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
-.pclim div{background:var(--bg);border-radius:14px;padding:10px 12px}
-.pclim small{display:block;color:var(--ink2);font-size:14px;font-weight:600}
-.pclim .t{font-size:clamp(34px,4.5vw,52px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
-.pclim .h{font-size:18px;color:var(--ink2)}
-.ptiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
-.ptile{border:0;border-radius:14px;min-height:68px;padding:8px 10px;text-align:left;font:600 15px/1.2 inherit;background:var(--bg);color:var(--ink)}
-.ptile i{display:block;font-style:normal;font-size:12px;font-weight:500;margin-top:4px;color:var(--ink2)}
-.ptile.on{background:var(--good);color:#fff}.ptile.on i{color:rgba(255,255,255,.85)}
-.ptile.unk{outline:2px dashed var(--warn);outline-offset:-2px}
-.ptile.busy{opacity:.55}.ptile:disabled{opacity:.6}
-.pmsg{font-size:15px;padding:4px 0;border-top:1px solid var(--line)}.pmsg:first-of-type{border-top:0}
+.flow .lb{fill:var(--ink2);font-size:12px;letter-spacing:.06em}
+.flow .vl{font-size:24px;font-weight:300;letter-spacing:-.01em}
+.flow .sb{fill:var(--ink2);font-size:12.5px}
+.ftxt{display:flex;justify-content:center;gap:10px 24px;flex-wrap:wrap;margin-top:6px;color:var(--ink2);font-size:14px}
+.ftxt b{color:var(--ink);font-weight:500}
+.pkv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:16px;font-variant-numeric:tabular-nums}
+.pkv span{color:var(--ink2)}.pkv b{text-align:right;white-space:nowrap;font-weight:500}
+.pnum{font-size:clamp(44px,6vw,72px);font-weight:200;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pnum small{font-size:.4em;font-weight:400;color:var(--ink2);margin-left:4px}
+.pclim{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.pclim>div{background:color-mix(in srgb,var(--ink) 4%,transparent);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
+.pclim small{display:flex;align-items:center;gap:6px;color:var(--ink2);font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+.pclim small svg{width:16px;height:16px}
+.pclim .t{font-size:clamp(46px,6vw,74px);font-weight:200;line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.pclim .t sup{font-size:.42em;font-weight:300;vertical-align:.95em;margin-left:2px;color:var(--ink2)}
+.hbar{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink2);margin-top:4px}
+.hbar div{flex:1;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.hbar div i{display:block;height:100%;background:var(--s1);border-radius:2px}
+.ptiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+.ptile{border:1px solid var(--line);border-radius:18px;min-height:76px;padding:10px 12px;text-align:left;font:500 15px/1.25 inherit;background:color-mix(in srgb,var(--ink) 4%,transparent);color:var(--ink);position:relative;transition:background .2s,box-shadow .2s}
+.ptile:before{content:"";position:absolute;right:12px;top:12px;width:9px;height:9px;border-radius:50%;background:var(--line)}
+.ptile i{display:block;font-style:normal;font-size:12px;font-weight:500;margin-top:6px;color:var(--ink2);letter-spacing:.04em}
+.ptile.on{background:linear-gradient(150deg,color-mix(in srgb,var(--good) 26%,transparent),color-mix(in srgb,var(--good) 10%,transparent));border-color:color-mix(in srgb,var(--good) 55%,transparent);box-shadow:0 0 22px color-mix(in srgb,var(--good) 22%,transparent)}
+.ptile.on:before{background:var(--good);box-shadow:0 0 10px var(--good)}
+.ptile.on i{color:var(--good)}
+.ptile.unk{border-style:dashed;border-color:var(--warn)}
+.ptile.busy{opacity:.55}.ptile:disabled{opacity:.45}
+.pmsg{font-size:15px;padding:6px 0;border-top:1px solid var(--line)}.pmsg:first-of-type{border-top:0}
 .cfgl{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.cfgl:first-of-type{border-top:0}
 .cfgl label{flex:1;display:flex;align-items:center;gap:8px;font-size:16px}
-.cfgl button{border:0;background:var(--bg);color:var(--ink);border-radius:8px;min-width:40px;min-height:38px;font-size:16px}
-.chk{display:flex;flex-wrap:wrap;gap:6px}.chk label{display:flex;align-items:center;gap:4px;background:var(--bg);padding:6px 10px;border-radius:8px;font-size:14px}
+.cfgl button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;min-width:40px;min-height:38px;font-size:16px}
+.chk{display:flex;flex-wrap:wrap;gap:6px}.chk label{display:flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);padding:6px 10px;border-radius:10px;font-size:14px}
+body.con .btn{border-radius:14px}
 </style>
 </head>
 <body>
@@ -131,7 +154,7 @@ body.con main{max-width:1400px}
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 33;
+const WEBV = 34;
 (async () => { try {
   const r = await fetch('version.txt?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
   const v = parseInt(await r.text()); const k = 'dhmUpd' + v;
@@ -225,6 +248,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && cl
 // ---------- pantallas ----------
 function nav() {
   document.body.classList.toggle('night', tab === 8 && conNight());
+  document.body.classList.toggle('arena', tab === 8 && conCfg.theme === 'arena' && !conNight());
   conWake(tab === 8);
   try { if (tab === 8) localStorage.setItem('deuho_panel', '1'); else if (tab < 6) localStorage.removeItem('deuho_panel'); } catch (e) {}
   $('#nav').innerHTML = NAVT.map(([i, t]) => `<button data-t="${i}" class="${i === tab ? 'on' : ''}">${t}</button>`).join('');
@@ -258,7 +282,7 @@ function summary() {
   if (st.sensors && st.sensors.length) h += `<div class="card"><h2>🌡️ Clima</h2>${st.sensors.map(x => `<div class="row"><span>${esc(x.name)}</span><b>${x.temp != null ? f(x.temp) + ' °C' : '–'}${x.hum != null ? ' · ' + f(x.hum, 0) + '%' : ''}</b></div>`).join('')}</div>`;
   h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i] && chOk(d, i)); const unk = d.names.filter((_, i) => !chOk(d, i)).length; return `<div class="row"><span><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> ${esc(d.name)}</span><span class="sub">${unk === d.names.length ? '<span class="warn">estado sin confirmar</span>' : (on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado') + (unk ? ` <span class="warn">(${unk} sin confirmar)</span>` : '')}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.33</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.34</div>`;
   return h;
 }
 
@@ -943,6 +967,17 @@ function pDate() { const d = new Date(), t = d.toLocaleDateString('es-ES', { wee
 const fresh = t => t && Date.now() - t < 300000;
 
 // diagrama de energía: placas (una por regulador) y alternador → barra → baterías y consumo
+const ICO = {
+  sun: '<path d="M3 23 L8.5 8 H29 L23.5 23 Z M5.8 15.5 H26.2 M15 8 L12.5 23 M22 8 L19.5 23"/><path d="M16 23 V28 M11 28 H21"/>',
+  van: '<path d="M2.5 22 V11.5 a2.5 2.5 0 0 1 2.5-2.5 H20 l7 5.5 V22 Z"/><path d="M18.5 9 v5.5 H27"/><circle cx="9" cy="23" r="2.6"/><circle cx="21.5" cy="23" r="2.6"/>',
+  home: '<path d="M4 15 L16 5.5 L28 15"/><path d="M7.5 12.5 V26.5 H24.5 V12.5"/><path d="M13.5 26.5 V19 H18.5 V26.5"/>',
+  bolt: '<path d="M17.5 3 L7 18 H15 L13.5 29 L25 13 H17 Z"/>',
+  therm: '<path d="M13 19 V6.5 a3 3 0 0 1 6 0 V19 a5.5 5.5 0 1 1 -6 0 Z"/><path d="M16 12 V22"/>',
+  tree: '<path d="M16 3 L25 15 H20 L27 24 H5 L12 15 H7 Z"/><path d="M16 24 V29"/>',
+  bat: ''
+};
+const icon = (k, c, sz = 16) => `<svg viewBox="0 0 32 32" width="${sz}" height="${sz}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
+// diagrama de energía: placas (una por regulador) y alternador → barra → baterías y consumo
 function flowSvg() {
   const b = st.bms && fresh(st.bms.time) ? st.bms : null;
   const sols = (st.solars || []).length ? st.solars.filter(x => x.w != null) : (st.solar ? [Object.assign({ name: 'Placas' }, st.solar)] : []);
@@ -953,68 +988,71 @@ function flowSvg() {
   // lo que entra en la batería menos lo que dan las placas: si sobra, viene de fuera (alternador o 230 V); si falta, se consume
   const net = b ? batA - solA : 0;
   const extA = net > 0.5 ? net : 0, useA = b ? Math.max(0, solA - batA) : 0;
-  const W = 640, H = 400, cx = 320, busY = 200, act = a => Math.abs(a) > 0.3;
-  const spd = a => Math.max(0.35, Math.min(2.2, 4 / Math.max(0.5, Math.abs(a)))).toFixed(2);
+  const W = 640, H = 460, cx = 320, by = 228, act = a => Math.abs(a) > 0.3;
+  const spd = a => Math.max(0.4, Math.min(2.4, 5 / Math.max(0.5, Math.abs(a)))).toFixed(2);
   const ph = d => `animation-duration:${d}s;animation-delay:-${((Date.now() / 1000) % d).toFixed(2)}s`;
-  const line = (d, col, a, rev) => `<path class="fl ${act(a) ? '' : 'off'} ${rev ? 'rev' : ''}" d="${d}" style="stroke:${col};${ph(spd(a))}"/>`;
-  const node = (x, y, w, h, ic, lb, vl, col, sub) => `<rect class="nd" x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="16"/>
-    <text x="${x}" y="${y - h / 2 + 30}" text-anchor="middle" font-size="26">${ic}</text>
-    <text class="lb" x="${x}" y="${y - h / 2 + 50}" text-anchor="middle">${esc(lb)}</text>
-    <text class="vl" x="${x}" y="${y - h / 2 + 74}" text-anchor="middle" style="fill:${col}">${vl}</text>${sub ? `<text class="lb" x="${x}" y="${y - h / 2 + 92}" text-anchor="middle">${sub}</text>` : ''}`;
-  let g = '';
+  const line = (d, col, a, rev) => `<path class="trk" d="${d}"/><path class="fl ${act(a) ? '' : 'off'} ${rev ? 'rev' : ''}" d="${d}" filter="url(#glw)" style="stroke:${col};${ph(spd(a))}"/>`;
+  const node = (x, y, ic, col, on, lb, vl, sb, extra = '') => `<text class="lb" x="${x}" y="${y - 44}" text-anchor="middle">${esc(lb).toUpperCase()}</text>
+    <circle cx="${x}" cy="${y}" r="32" fill="${on ? col : 'none'}" fill-opacity=".12" stroke="${on ? col : 'var(--line)'}" stroke-width="2" ${on ? 'filter="url(#glw)"' : ''}/>
+    <g transform="translate(${x - 17},${y - 17}) scale(1.06)" fill="none" stroke="${on ? col : 'var(--ink2)'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[ic] || ''}${extra}</g>
+    <text class="vl" x="${x}" y="${y + 60}" text-anchor="middle" style="fill:${on ? col : 'var(--ink)'}">${vl}</text>
+    ${sb ? `<text class="sb" x="${x}" y="${y + 79}" text-anchor="middle">${sb}</text>` : ''}`;
+  let g = `<defs><filter id="glw" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
   // placas arriba
-  const ns = Math.max(1, sols.length), sw = Math.min(170, (W - 40) / ns - 12);
-  sols.forEach((x, i) => { const px = W / 2 + (i - (ns - 1) / 2) * (sw + 12), a = fresh(x.time) ? x.a || 0 : 0;
-    g += line(`M${px},106 L${px},${busY - 30} Q${px},${busY} ${px === cx ? cx : cx + Math.sign(px - cx) * 30},${busY}`, 'var(--sol)', a);
-    g += node(px, 56, sw, 100, '☀️', x.name || 'Placas', `${fresh(x.time) ? x.w : '–'} W`, 'var(--sol)', `${f(a, 1)} A`); });
-  if (!sols.length) g += node(cx, 56, 170, 100, '☀️', 'Placas', '–', 'var(--ink2)', 'sin regulador');
-  // alternador / cargador a la izquierda
-  g += line(`M118,${busY} L${cx - 40},${busY}`, 'var(--s1)', extA);
-  g += node(70, busY, 120, 104, '🚐', 'Alternador/230V', extA ? `${f(extA * V, 0)} W` : '0 W', extA ? 'var(--s1)' : 'var(--ink2)', extA ? `${f(extA, 1)} A` : 'parado');
-  // consumo a la derecha
-  g += line(`M${cx + 40},${busY} L522,${busY}`, 'var(--warn)', useA);
-  g += node(570, busY, 120, 104, '🏠', 'Consumo', `${f(useA * V, 0)} W`, useA > 0.3 ? 'var(--warn)' : 'var(--ink2)', `${f(useA, 1)} A${extA ? ' (mín.)' : ''}`);
-  g += `<circle cx="${cx}" cy="${busY}" r="7" fill="var(--ink2)"/>`;
-  // baterías abajo
-  const list = bats.length ? bats : (b ? [Object.assign({ name: 'Batería' }, b)] : []), nb = Math.max(1, list.length), bw = Math.min(190, (W - 280) / nb + 40);
-  list.forEach((x, i) => { const bx = cx + (i - (nb - 1) / 2) * (bw + 12), a = x.a || 0, o = !fresh(x.time);
-    g += line(`M${cx},${busY + 7} L${cx},${busY + 40} Q${cx},${busY + 60} ${bx},${busY + 64} L${bx},${H - 112}`, a >= 0 ? 'var(--good)' : 'var(--warn)', a, a < 0);
-    g += node(bx, H - 58, bw, 108, '🔋', x.name || 'Batería', `${x.soc != null ? x.soc + '%' : '–'}`, socColor(x.soc, o), `${a > 0 ? '+' : ''}${f(a, 1)} A · ${f(x.v, 1)} V`); });
-  if (!list.length) g += node(cx, H - 58, 190, 108, '🔋', 'Batería', '–', 'var(--ink2)', esc(st.bmsState || 'sin datos'));
-  return `<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
+  const ns = Math.max(1, sols.length), gap = Math.min(170, (W - 120) / ns);
+  sols.forEach((x, i) => { const px = cx + (i - (ns - 1) / 2) * gap, a = fresh(x.time) ? x.a || 0 : 0, w = fresh(x.time) ? x.w : null;
+    g += line(`M${px},152 L${px},${by - 28} Q${px},${by} ${px === cx ? cx : cx + Math.sign(px - cx) * 28},${by}`, 'var(--sol)', a);
+    g += node(px, 62, 'sun', 'var(--sol)', act(a), x.name || 'Placas', w != null ? `${w}<tspan font-size="13" fill="var(--ink2)"> W</tspan>` : '–', `${f(a, 1)} A`); });
+  if (!sols.length) g += node(cx, 62, 'sun', 'var(--sol)', false, 'Placas', '–', 'sin regulador');
+  // alternador / 230 V a la izquierda, consumo a la derecha
+  g += line(`M118,${by} L${cx - 9},${by}`, 'var(--s1)', extA);
+  g += node(74, by, 'van', 'var(--s1)', act(extA), 'Alternador · 230V', `${f(extA * V, 0)}<tspan font-size="13" fill="var(--ink2)"> W</tspan>`, extA ? `${f(extA, 1)} A` : 'parado');
+  g += line(`M${cx + 9},${by} L522,${by}`, 'var(--use)', useA);
+  g += node(566, by, 'home', 'var(--use)', act(useA), 'Consumo', `${f(useA * V, 0)}<tspan font-size="13" fill="var(--ink2)"> W</tspan>`, `${f(useA, 1)} A${extA ? ' · mín.' : ''}`);
+  g += `<circle cx="${cx}" cy="${by}" r="8" fill="var(--bg)" stroke="var(--ink2)" stroke-width="2"/>`;
+  // baterías abajo, con el dibujo lleno según la carga
+  const list = bats.length ? bats : (b ? [Object.assign({ name: 'Batería' }, b)] : []), nb = Math.max(1, list.length), bg = Math.min(190, 380 / nb);
+  list.forEach((x, i) => { const bx = cx + (i - (nb - 1) / 2) * bg, a = x.a || 0, o = !fresh(x.time), col = a >= -0.3 ? 'var(--good)' : 'var(--warn)', sc = socColor(x.soc, o);
+    g += line(`M${cx},${by + 8} L${cx},${by + 30} Q${cx},${by + 44} ${bx},${by + 48} L${bx},${H - 154}`, col, a, a < 0);
+    const lvl = `<rect x="5.6" y="11.4" width="${(16.8 * Math.max(0, Math.min(100, x.soc || 0)) / 100).toFixed(1)}" height="9.2" rx="1.4" fill="${sc}" stroke="none"/>`;
+    g += node(bx, H - 96, 'bat', sc, !o, x.name || 'Batería', `${x.soc != null ? x.soc : '–'}<tspan font-size="13" fill="var(--ink2)"> %</tspan>`, `${a > 0 ? '+' : ''}${f(a, 1)} A · ${f(x.v, 1)} V`, '<rect x="3.5" y="9.5" width="21" height="13" rx="3"/><path d="M27.5 13.5 v5"/>' + lvl); });
+  if (!list.length) g += node(cx, H - 96, 'bat', 'var(--ink2)', false, 'Batería', '–', esc(st.bmsState || 'sin datos'), '<rect x="3.5" y="9.5" width="21" height="13" rx="3"/><path d="M27.5 13.5 v5"/>');
+  return `<svg viewBox="0 -8 ${W} ${H + 8}">${g}</svg>`;
 }
 function wFlow() {
-  const b = st.bms;
-  let t = '';
-  if (b && fresh(b.time)) t = b.a > 0.3 ? `Cargando ${f(b.a * b.v, 0)} W` + (b.cap ? ` · llena en ${f((b.cap - b.rem) / b.a, 1)} h` : '') : b.a < -0.3 ? `Gastando ${f(-b.a * b.v, 0)} W · autonomía ${f(b.rem / -b.a, 0)} h` : 'En reposo';
-  return `<div class="pc flow"><h3>⚡ Energía</h3>${flowSvg()}<div class="sub" style="text-align:center">${t}${b ? ` · total ${b.soc}% (${f(b.rem, 0)} de ${f(b.cap, 0)} Ah)` : ''}<br>Alternador y consumo se calculan con la batería y las placas (aprox.).</div></div>`;
+  const b = st.bms, ok = b && fresh(b.time);
+  const t = !ok ? '' : b.a > 0.3 ? `<span>Cargando <b>${f(b.a * b.v, 0)} W</b></span>${b.cap ? `<span>Llena en <b>${f((b.cap - b.rem) / b.a, 1)} h</b></span>` : ''}` : b.a < -0.3 ? `<span>Gastando <b>${f(-b.a * b.v, 0)} W</b></span><span>Autonomía <b>${f(b.rem / -b.a, 0)} h</b></span>` : '<span>En reposo</span>';
+  return `<div class="pc flow"><h3>Energía</h3>${flowSvg()}<div class="ftxt">${t}${b ? `<span>Total <b>${b.soc}%</b> · ${f(b.rem, 0)} de ${f(b.cap, 0)} Ah</span>` : ''}</div><div class="sub" style="text-align:center;margin-top:4px;opacity:.7">Alternador y consumo, aproximados con la batería y las placas.</div></div>`;
 }
 function wClima() {
   const sens = st.sensors || [];
-  if (!sens.length) return `<div class="pc"><h3>🌡️ Temperatura</h3><div class="sub">No hay sensores. Añádelos en el Samsung: Ajustes → Sensores. Si el nombre lleva «exterior» o «fuera», sale como temperatura de fuera.</div></div>`;
+  if (!sens.length) return `<div class="pc"><h3>Temperatura</h3><div class="sub">No hay sensores. Añádelos en el Samsung: Ajustes → Sensores. Si el nombre lleva «exterior» o «fuera», sale como temperatura de fuera.</div></div>`;
   const ord = sens.slice().sort((x, y) => isOut(x.name) - isOut(y.name));
-  return `<div class="pc"><h3>🌡️ Temperatura y humedad</h3><div class="pclim">${ord.map(x => { const old = !x.time || Date.now() - x.time > 900000;
-    return `<div style="opacity:${old ? .5 : 1}"><small>${isOut(x.name) ? '🌳 ' : '🏠 '}${esc(x.name)}</small><div class="t">${x.temp != null ? f(x.temp) + '°' : '–'}</div><div class="h">${x.hum != null ? '💧 ' + f(x.hum, 0) + ' %' : ''}${old ? ' · sin datos' : ''}</div></div>`; }).join('')}</div></div>`;
+  return `<div class="pc"><h3>Temperatura y humedad</h3><div class="pclim">${ord.map(x => { const old = !x.time || Date.now() - x.time > 900000, out = isOut(x.name);
+    const t = x.temp != null ? f(x.temp).split(',') : null;
+    return `<div style="opacity:${old ? .5 : 1}"><small>${icon(out ? 'tree' : 'home', out ? 'var(--s1)' : 'var(--sol)')}${esc(x.name)}</small>
+      <div class="t">${t ? `${t[0]}<span style="font-size:.55em;color:var(--ink2)">,${t[1]}</span><sup>°C</sup>` : '–'}</div>
+      ${x.hum != null ? `<div class="hbar"><span>💧 ${f(x.hum, 0)} %</span><div><i style="width:${Math.max(0, Math.min(100, x.hum))}%"></i></div></div>` : ''}${old ? '<div class="sub">sin datos recientes</div>' : ''}</div>`; }).join('')}</div></div>`;
 }
 const chKey = (d, i) => d.id + ':' + i;
 function wReles() {
   const rel = st.relays || [];
-  if (!rel.length) return `<div class="pc"><h3>🔌 Relés</h3><div class="sub">${esc(st.relayError || 'Sin relés')}</div></div>`;
+  if (!rel.length) return `<div class="pc"><h3>Relés</h3><div class="sub">${esc(st.relayError || 'Sin relés')}</div></div>`;
   const tiles = [];
   rel.forEach(d => d.names.forEach((n, i) => { if (conCfg.ch && !conCfg.ch.includes(chKey(d, i))) return;
     const k = chKey(d, i), ok = chOk(d, i), busy = pBusy[k] && Date.now() - pBusy[k] < 15000;
     tiles.push(`<button class="ptile ${d.states[i] ? 'on' : ''} ${ok ? '' : 'unk'} ${busy ? 'busy' : ''}" data-pt="${esc(d.id)}" data-pi="${i}" data-po="${d.single ? -1 : i}" data-pv="${d.states[i] ? 1 : 0}" ${canCtl() && d.online ? '' : 'disabled'}>${esc(n)}<i>${busy ? 'enviando…' : !d.online ? 'sin conexión' : (d.states[i] ? 'ENCENDIDO' : 'apagado') + (ok ? '' : ' · ¿?')}</i></button>`); }));
-  return `<div class="pc"><h3>🔌 Relés${canCtl() ? ' · toca para cambiar' : ''}</h3>${tiles.length ? `<div class="ptiles">${tiles.join('')}</div>` : '<div class="sub">Elige los canales en «Personalizar».</div>'}</div>`;
+  return `<div class="pc"><h3>Relés${canCtl() ? ' · toca para cambiar' : ''}</h3>${tiles.length ? `<div class="ptiles">${tiles.join('')}</div>` : '<div class="sub">Elige los canales en «Personalizar».</div>'}</div>`;
 }
 function wBat() {
-  const b = st.bms; if (!b) return `<div class="pc"><h3>🔋 Batería</h3><div class="sub">${esc(st.bmsState)}</div></div>`;
-  return `<div class="pc"><h3>🔋 Batería</h3><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div class="pnum" style="color:${socColor(b.soc, !fresh(b.time))}">${b.soc}%</div><div class="pkv" style="flex:1">
+  const b = st.bms; if (!b) return `<div class="pc"><h3>Batería</h3><div class="sub">${esc(st.bmsState)}</div></div>`;
+  return `<div class="pc"><h3>Batería</h3><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div class="pnum" style="color:${socColor(b.soc, !fresh(b.time))}">${b.soc}<small>%</small></div><div class="pkv" style="flex:1">
     <span>Corriente</span><b>${b.a > 0 ? '+' : ''}${f(b.a, 1)} A</b><span>Potencia</span><b>${f(b.v * b.a, 0)} W</b><span>Tensión</span><b>${f(b.v, 2)} V</b><span>Disponible</span><b>${f(b.rem, 0)} Ah</b></div></div>
     ${(st.batteries || []).length > 1 ? `<div class="sub">${st.batteries.map(x => esc(x.name) + ' ' + (x.soc != null ? x.soc + '%' : '–')).join(' · ')}</div>` : ''}</div>`;
 }
 function wSolar() {
-  const s = st.solar; if (!s) return `<div class="pc"><h3>☀️ Placas</h3><div class="sub">${esc(st.solarState || 'Sin datos')}</div></div>`;
-  return `<div class="pc"><h3>☀️ Placas</h3><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div class="pnum" style="color:${s.w > 0 ? 'var(--sol)' : 'var(--ink2)'}">${s.w} W</div><div class="pkv" style="flex:1"><span>A batería</span><b>${f(s.a, 1)} A</b><span>Hoy</span><b>${f(s.kwh, 2)} kWh</b></div></div>
+  const s = st.solar; if (!s) return `<div class="pc"><h3>Placas solares</h3><div class="sub">${esc(st.solarState || 'Sin datos')}</div></div>`;
+  return `<div class="pc"><h3>Placas solares</h3><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div class="pnum" style="color:${s.w > 0 ? 'var(--sol)' : 'var(--ink2)'}">${s.w}<small>W</small></div><div class="pkv" style="flex:1"><span>A batería</span><b>${f(s.a, 1)} A</b><span>Hoy</span><b>${f(s.kwh, 2)} kWh</b></div></div>
     ${(st.solars || []).length > 1 ? `<div class="sub">${st.solars.map(x => esc(x.name) + ' ' + (x.w != null ? x.w + ' W' : '–')).join(' · ')}</div>` : ''}</div>`;
 }
 function wAvisos() {
@@ -1026,7 +1064,7 @@ function wAvisos() {
   (st.relays || []).forEach(d => { if (!d.online) msgs.push('⚠ Relé «' + esc(d.name) + '» sin conexión'); });
   if (b && !fresh(b.time)) msgs.push('⚠ La batería no envía datos desde ' + ago(b.time));
   const nr = (st.rules || []).filter(r => r.enabled).length;
-  return `<div class="pc"><h3>⚙ Reglas y avisos</h3>${msgs.length ? msgs.map(m => `<div class="pmsg">${m}</div>`).join('') : `<div class="pmsg ok">Todo en orden</div>`}<div class="sub" style="margin-top:6px">${nr} regla${nr === 1 ? '' : 's'} activa${nr === 1 ? '' : 's'}</div></div>`;
+  return `<div class="pc"><h3>Reglas y avisos</h3>${msgs.length ? msgs.map(m => `<div class="pmsg">${m}</div>`).join('') : `<div class="pmsg ok">Todo en orden</div>`}<div class="sub" style="margin-top:6px">${nr} regla${nr === 1 ? '' : 's'} activa${nr === 1 ? '' : 's'}</div></div>`;
 }
 const WF = { flow: wFlow, clima: wClima, reles: wReles, bat: wBat, solar: wSolar, avisos: wAvisos };
 function conEditor() {
@@ -1035,6 +1073,7 @@ function conEditor() {
     ${conCfg.order.map((k, i) => row(k, true, i, conCfg.order.length)).join('')}${conCfg.off.map(k => row(k, false)).join('')}`;
   const rel = st.relays || [];
   if (rel.length) h += `<div class="sub" style="margin:12px 0 6px">Canales que salen en «Accesos a relés»:</div>${rel.map(d => `<div style="margin:6px 0"><b>${esc(d.name)}</b><div class="chk">${d.names.map((n, i) => `<label><input type="checkbox" data-cc="${esc(chKey(d, i))}" ${!conCfg.ch || conCfg.ch.includes(chKey(d, i)) ? 'checked' : ''}> ${esc(n)}</label>`).join('')}</div></div>`).join('')}`;
+  h += `<div class="sub" style="margin:14px 0 6px">Estilo</div><div class="seg"><button class="btn ${conCfg.theme !== 'arena' ? '' : 'alt'}" data-cth="grafito">Grafito (oscuro)</button><button class="btn ${conCfg.theme === 'arena' ? '' : 'alt'}" data-cth="arena">Arena (claro)</button></div><div class="sub">De noche (o con 🌙) siempre se pone oscuro y más tenue.</div>`;
   return h + `<button class="btn" id="cdone" style="width:100%;margin-top:12px">Hecho</button></div>`;
 }
 function consolePage() {
@@ -1055,6 +1094,7 @@ function bindConsole() {
   const nt = $('#pnight'); if (nt) nt.onclick = () => { conNightPref = { auto: 'on', on: 'off', off: 'auto' }[conNightPref]; try { localStorage.setItem('deuho_night', conNightPref); } catch (e) {}
     toast({ on: 'Modo noche', off: 'Modo día', auto: 'Noche automática (22 a 7 h)' }[conNightPref]); nav(); render(); };
   const ce = $('#cedit'); if (ce) ce.onclick = () => { conEdit = !conEdit; render(); };
+  document.querySelectorAll('[data-cth]').forEach(el => el.onclick = () => { conCfg.theme = el.dataset.cth; conSave(); nav(); render(); });
   const cd = $('#cdone'); if (cd) cd.onclick = () => { conEdit = false; render(); scrollTo(0, 0); };
   document.querySelectorAll('[data-cw]').forEach(el => el.onchange = () => { const k = el.dataset.cw;
     conCfg.order = conCfg.order.filter(x => x !== k); conCfg.off = conCfg.off.filter(x => x !== k);
@@ -1068,7 +1108,7 @@ function bindConsole() {
     ch = el.checked ? [...new Set([...ch, el.dataset.cc])] : ch.filter(x => x !== el.dataset.cc);
     conCfg.ch = ch.length === all.length && all.every(x => ch.includes(x)) ? null : ch; conSave(); });
 }
-setInterval(() => { if (tab !== 8) return; const c = $('#pclock'); if (c) c.textContent = pClock(); document.body.classList.toggle('night', conNight()); }, 15000);
+setInterval(() => { if (tab !== 8) return; const c = $('#pclock'); if (c) c.textContent = pClock(); document.body.classList.toggle('night', conNight()); document.body.classList.toggle('arena', conCfg.theme === 'arena' && !conNight()); }, 15000);
 load(); nav(); render(); if (cfg) connect();
 }
 </script>
