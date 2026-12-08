@@ -102,6 +102,8 @@ body.con.crema .ptile.on:before,body.con.choco .ptile.on:before{background:#fff4
 body.con.crema .pclim>div,body.con.crema .ptile{background:#f3e9d8}
 body.con.crema .hbar div i,body.con.choco .hbar div i{background:var(--wood2)}
 body.con.crema header img,body.con.choco header img{filter:sepia(.5) saturate(.8)}
+body.con.crema .btn:not(.alt),body.con.choco .btn:not(.alt){background:linear-gradient(150deg,var(--wood1),var(--wood2));color:#fffaf2}
+body.con.crema .btn.alt{background:#e7dac4;color:var(--ink)}body.con.choco .btn.alt{background:rgba(244,232,212,.10);color:var(--ink)}
 body.con header{background:transparent;color:var(--ink);position:static}
 body.con header img{opacity:.85}
 body.con nav{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top-color:var(--line)}
@@ -177,7 +179,7 @@ body.con .btn{border-radius:14px}
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 35;
+const WEBV = 36;
 (async () => { try {
   const r = await fetch('version.txt?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
   const v = parseInt(await r.text()); const k = 'dhmUpd' + v;
@@ -304,7 +306,7 @@ function summary() {
   if (st.sensors && st.sensors.length) h += `<div class="card"><h2>🌡️ Clima</h2>${st.sensors.map(x => `<div class="row"><span>${esc(x.name)}</span><b>${x.temp != null ? f(x.temp) + ' °C' : '–'}${x.hum != null ? ' · ' + f(x.hum, 0) + '%' : ''}</b></div>`).join('')}</div>`;
   h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i] && chOk(d, i)); const unk = d.names.filter((_, i) => !chOk(d, i)).length; return `<div class="row"><span><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> ${esc(d.name)}</span><span class="sub">${unk === d.names.length ? '<span class="warn">estado sin confirmar</span>' : (on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado') + (unk ? ` <span class="warn">(${unk} sin confirmar)</span>` : '')}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.35</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.36</div>`;
   return h;
 }
 
@@ -1070,7 +1072,7 @@ function wReles() {
   rel.forEach(d => d.names.forEach((n, i) => { if (conCfg.ch && !conCfg.ch.includes(chKey(d, i))) return;
     const k = chKey(d, i), ok = chOk(d, i), busy = pBusy[k] && Date.now() - pBusy[k] < 15000;
     tiles.push(`<button class="ptile ${d.states[i] ? 'on' : ''} ${ok ? '' : 'unk'} ${busy ? 'busy' : ''}" data-pt="${esc(d.id)}" data-pi="${i}" data-po="${d.single ? -1 : i}" data-pv="${d.states[i] ? 1 : 0}" ${canCtl() && d.online ? '' : 'disabled'}>${esc(n)}<i>${busy ? 'enviando…' : !d.online ? 'sin conexión' : (d.states[i] ? 'ENCENDIDO' : 'apagado') + (ok ? '' : ' · ¿?')}</i></button>`); }));
-  return `<div class="pc"><h3>Relés${canCtl() ? ' · toca para cambiar' : ''}</h3>${tiles.length ? `<div class="ptiles">${tiles.join('')}</div>` : '<div class="sub">Elige los canales en «Personalizar».</div>'}</div>`;
+  return `<div class="pc"><h3 style="display:flex;align-items:center;gap:8px"><span style="flex:1">Relés${canCtl() ? ' · toca para cambiar' : ''}</span><button id="cpick" style="border:1px solid var(--line);background:none;color:var(--ink2);border-radius:10px;padding:4px 10px;font:600 12px inherit;letter-spacing:.06em;text-transform:none">✎ Elegir</button></h3>${tiles.length ? `<div class="ptiles">${tiles.join('')}</div>` : '<div class="sub">Elige los canales en «Personalizar».</div>'}</div>`;
 }
 function wBat() {
   const b = st.bms; if (!b) return `<div class="pc"><h3>Batería</h3><div class="sub">${esc(st.bmsState)}</div></div>`;
@@ -1100,7 +1102,9 @@ function conEditor() {
   let h = `<div class="pc"><h3>Personalizar la consola</h3><div class="sub" style="margin-bottom:6px">Marca lo que quieres ver y ordénalo. En una tablet en horizontal, el primero ocupa la mitad izquierda y el resto la derecha. Se guarda en este aparato.</div>
     ${conCfg.order.map((k, i) => row(k, true, i, conCfg.order.length)).join('')}${conCfg.off.map(k => row(k, false)).join('')}`;
   const rel = st.relays || [];
-  if (rel.length) h += `<div class="sub" style="margin:12px 0 6px">Canales que salen en «Accesos a relés»:</div>${rel.map(d => `<div style="margin:6px 0"><b>${esc(d.name)}</b><div class="chk">${d.names.map((n, i) => `<label><input type="checkbox" data-cc="${esc(chKey(d, i))}" ${!conCfg.ch || conCfg.ch.includes(chKey(d, i)) ? 'checked' : ''}> ${esc(n)}</label>`).join('')}</div></div>`).join('')}`;
+  const sel = (d, i) => !conCfg.ch || conCfg.ch.includes(chKey(d, i));
+  if (rel.length) h += `<div id="crel" style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line)"><b>Relés y canales que se ven en la consola</b><div class="sub" style="margin-bottom:4px">Marca el relé entero o solo los canales que quieras.</div>${rel.map(d => { const all = d.names.every((_, i) => sel(d, i)), some = d.names.some((_, i) => sel(d, i));
+    return `<div style="margin:10px 0"><label style="display:flex;align-items:center;gap:8px;font-weight:600"><input type="checkbox" data-cr="${esc(d.id)}" ${all ? 'checked' : ''} ${!all && some ? 'data-mixed="1"' : ''}> ${esc(d.name)}</label><div class="chk" style="margin:6px 0 0 26px">${d.names.map((n, i) => `<label><input type="checkbox" data-cc="${esc(chKey(d, i))}" ${sel(d, i) ? 'checked' : ''}> ${esc(n)}</label>`).join('')}</div></div>`; }).join('')}</div>`;
   const th = conCfg.theme || 'crema', tb = (k, t) => `<button class="btn ${th === k ? '' : 'alt'}" data-cth="${k}">${t}</button>`;
   h += `<div class="sub" style="margin:14px 0 6px">Estilo</div><div class="seg">${tb('crema', 'Madera clara')}${tb('choco', 'Madera oscura')}</div><div class="seg">${tb('grafito', 'Grafito')}${tb('arena', 'Arena')}</div><div class="sub">De noche (o con 🌙) se pone oscuro y más tenue: «Madera oscura» si usas madera, «Grafito» si no.</div>`;
   return h + `<button class="btn" id="cdone" style="width:100%;margin-top:12px">Hecho</button></div>`;
@@ -1131,11 +1135,15 @@ function bindConsole() {
   const mv = (i, d) => { const o = conCfg.order, j = i + d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; conSave(); render(); };
   document.querySelectorAll('[data-cu]').forEach(el => el.onclick = () => mv(+el.dataset.cu, -1));
   document.querySelectorAll('[data-cd]').forEach(el => el.onclick = () => mv(+el.dataset.cd, 1));
-  document.querySelectorAll('[data-cc]').forEach(el => el.onchange = () => {
+  const setCh = (keys, on) => {
     const all = (st.relays || []).flatMap(d => d.names.map((_, i) => chKey(d, i)));
     let ch = conCfg.ch ? conCfg.ch.slice() : all.slice();
-    ch = el.checked ? [...new Set([...ch, el.dataset.cc])] : ch.filter(x => x !== el.dataset.cc);
-    conCfg.ch = ch.length === all.length && all.every(x => ch.includes(x)) ? null : ch; conSave(); });
+    ch = on ? [...new Set([...ch, ...keys])] : ch.filter(x => !keys.includes(x));
+    conCfg.ch = all.every(x => ch.includes(x)) ? null : ch; conSave(); render(); };
+  document.querySelectorAll('[data-cc]').forEach(el => el.onchange = () => setCh([el.dataset.cc], el.checked));
+  document.querySelectorAll('[data-cr]').forEach(el => { if (el.dataset.mixed) el.indeterminate = true;
+    el.onchange = () => { const d = (st.relays || []).find(x => x.id === el.dataset.cr); if (d) setCh(d.names.map((_, i) => chKey(d, i)), el.checked); }; });
+  const cp = $('#cpick'); if (cp) cp.onclick = () => { conEdit = true; render(); setTimeout(() => { const r = $('#crel'); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); };
 }
 setInterval(() => { if (tab !== 8) return; const c = $('#pclock'); if (c) c.textContent = pClock(); conTheme(); }, 15000);
 load(); nav(); render(); if (cfg) connect();
