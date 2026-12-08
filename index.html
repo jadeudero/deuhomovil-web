@@ -25,8 +25,9 @@ header img{width:30px;height:30px;border-radius:8px}
 #conn{font-size:12px;opacity:.9;text-align:right}
 main{padding:12px 12px calc(env(safe-area-inset-bottom) + 84px);max-width:720px;margin:0 auto}
 nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav button{flex:1;border:0;background:none;color:var(--ink2);font:13px/1 inherit;padding:14px 0;min-height:48px}
+nav button{flex:1;border:0;background:none;color:var(--ink2);font:12.5px/1 inherit;padding-left:1px!important;padding-right:1px!important;padding:14px 0;min-height:48px}
 nav button.on{color:var(--brand);font-weight:700}
+@media (max-width:430px){nav button{font-size:11.5px;letter-spacing:-.01em}}
 .card{background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .card h2{font-size:15px;margin:0 0 6px;color:var(--brand)}
 .big{font-size:52px;font-weight:800;line-height:1.05}
@@ -70,37 +71,47 @@ input[type=text],input[type=password],textarea{width:100%;font:16px inherit;padd
 .vpg{position:relative;margin:0 auto 6px;background:#fff}.vpg canvas{display:block}
 .vpg span{position:absolute;right:6px;bottom:4px;font-size:11px;color:#888}
 .vmsg{color:#fff;text-align:center;padding:40px 20px;font-size:16px}
-/* ---- modo panel (tablet en la pared) ---- */
-body.pn header,body.pn nav{display:none}
-body.pn main{max-width:none;padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 10px)}
-body.pn.night{--bg:#05080c;--card:#0d141c;--ink:#c9d3dc;--ink2:#7d8a97;--line:#1d2834;color-scheme:dark}
-.pgrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));align-items:start}
+/* ---- consola (pestaña personalizable, pensada para una tablet en la pared) ---- */
+body.night{--bg:#05080c;--card:#0d141c;--ink:#c9d3dc;--ink2:#7d8a97;--line:#1d2834;color-scheme:dark}
+html:has(body.night){background:#05080c}
+body.con main{max-width:1400px}
+.cgrid{display:grid;gap:12px;grid-template-columns:1fr}
+@media (min-width:900px){.cgrid.two{grid-template-columns:1.15fr 1fr}}
+.ccol{display:flex;flex-direction:column;gap:12px}
 .pc{background:var(--card);border-radius:18px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
-.pc h3{margin:0 0 8px;font-size:15px;color:var(--ink2);font-weight:600;letter-spacing:.02em;text-transform:uppercase}
-.ptop{display:flex;align-items:center;gap:12px;margin-bottom:10px}
-.ptop .clk{font-size:clamp(34px,5vw,56px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
-.ptop .dt{color:var(--ink2);font-size:15px;flex:1}
-.ptop button{border:0;background:var(--card);color:var(--ink);border-radius:12px;min-width:52px;min-height:52px;font-size:22px}
-.pbat{display:flex;align-items:center;gap:16px}
-.pbat svg{width:clamp(120px,14vw,170px);height:auto;flex:none}
-.pnum{font-size:clamp(40px,5.5vw,64px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.pc h3{margin:0 0 8px;font-size:14px;color:var(--ink2);font-weight:600;letter-spacing:.03em;text-transform:uppercase}
+.ctop{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.ctop .clk{font-size:clamp(30px,4.5vw,48px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.ctop .dt{color:var(--ink2);font-size:14px;flex:1}
+.ctop button{border:0;background:var(--card);color:var(--ink);border-radius:12px;min-width:48px;min-height:48px;font-size:20px}
+.flow svg{width:100%;height:auto;display:block}
+.flow .fl{fill:none;stroke-width:4;stroke-linecap:round;stroke-dasharray:2 12;animation:fdash 1s linear infinite}
+.flow .fl.off{stroke:var(--line)!important;stroke-dasharray:none;animation:none}
+.flow .fl.rev{animation-direction:reverse}
+@keyframes fdash{to{stroke-dashoffset:-14}}
+.flow .nd{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+.flow text{fill:var(--ink);font-family:inherit}
+.flow .lb{fill:var(--ink2);font-size:13px}
+.flow .vl{font-size:19px;font-weight:800}
 .pkv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:17px;font-variant-numeric:tabular-nums}
 .pkv span{color:var(--ink2)}.pkv b{text-align:right;white-space:nowrap}
-body.pn{min-height:100vh}html:has(body.pn.night){background:#05080c}
+.pnum{font-size:clamp(36px,5vw,58px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 .pclim{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
 .pclim div{background:var(--bg);border-radius:14px;padding:10px 12px}
 .pclim small{display:block;color:var(--ink2);font-size:14px;font-weight:600}
 .pclim .t{font-size:clamp(34px,4.5vw,52px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
 .pclim .h{font-size:18px;color:var(--ink2)}
-.prel h4{margin:10px 0 6px;font-size:15px}.prel h4:first-child{margin-top:0}
-.ptiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
-.ptile{border:0;border-radius:14px;min-height:72px;padding:8px 10px;text-align:left;font:600 16px/1.2 inherit;background:var(--bg);color:var(--ink);position:relative}
-.ptile i{display:block;font-style:normal;font-size:13px;font-weight:500;margin-top:4px;color:var(--ink2)}
+.ptiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.ptile{border:0;border-radius:14px;min-height:68px;padding:8px 10px;text-align:left;font:600 15px/1.2 inherit;background:var(--bg);color:var(--ink)}
+.ptile i{display:block;font-style:normal;font-size:12px;font-weight:500;margin-top:4px;color:var(--ink2)}
 .ptile.on{background:var(--good);color:#fff}.ptile.on i{color:rgba(255,255,255,.85)}
 .ptile.unk{outline:2px dashed var(--warn);outline-offset:-2px}
-.ptile.busy{opacity:.55}
-.ptile:disabled{opacity:.6}
+.ptile.busy{opacity:.55}.ptile:disabled{opacity:.6}
 .pmsg{font-size:15px;padding:4px 0;border-top:1px solid var(--line)}.pmsg:first-of-type{border-top:0}
+.cfgl{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.cfgl:first-of-type{border-top:0}
+.cfgl label{flex:1;display:flex;align-items:center;gap:8px;font-size:16px}
+.cfgl button{border:0;background:var(--bg);color:var(--ink);border-radius:8px;min-width:40px;min-height:38px;font-size:16px}
+.chk{display:flex;flex-wrap:wrap;gap:6px}.chk label{display:flex;align-items:center;gap:4px;background:var(--bg);padding:6px 10px;border-radius:8px;font-size:14px}
 </style>
 </head>
 <body>
@@ -120,7 +131,7 @@ body.pn{min-height:100vh}html:has(body.pn.night){background:#05080c}
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 32;
+const WEBV = 33;
 (async () => { try {
   const r = await fetch('version.txt?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
   const v = parseInt(await r.text()); const k = 'dhmUpd' + v;
@@ -131,6 +142,7 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f = (v, d = 1) => (v == null || isNaN(v)) ? '–' : Number(v).toFixed(d).replace('.', ',');
 const TABS = ['Resumen', 'Batería', 'Solar', 'Clima', 'Relés', 'Reglas'];
+const NAVT = [[0, 'Resumen'], [8, 'Consola'], [1, 'Batería'], [2, 'Solar'], [3, 'Clima'], [4, 'Relés'], [5, 'Reglas']];
 let tab = 0, st = null, online = null, cfg = null, hist = null, histH = 6, sel = null, pending = {};
 try { if (localStorage.getItem('deuho_panel') === '1') tab = 8; } catch (e) {}
 
@@ -177,7 +189,7 @@ function connect() {
       if (topic.endsWith('/online')) { online = t === '1'; setConn(); return; }
       const plain = await dec(t); if (!plain) return;      // no es nuestro / clave distinta
       let o; try { o = JSON.parse(plain); } catch (e) { return; }
-      if (topic.endsWith('/state')) { if (o.t < lastT) return; lastT = o.t; st = o; st.recv = Date.now(); setConn(); if (!(editing && tab === 5) && (tab < 6 || tab === 8)) render(); else setConn(); }
+      if (topic.endsWith('/state')) { if (o.t < lastT) return; lastT = o.t; st = o; st.recv = Date.now(); setConn(); if (!(editing && tab === 5) && !(conEdit && tab === 8) && (tab < 6 || tab === 8)) render(); else setConn(); }
       else if (o.type === 'history') { if (hist && hist.req === o.req) return; hist = o; if (tab === 1 || tab === 2) render(); }
       else if (o.type === 'putAck') { if (upWait[o.up]) upWait[o.up](o); }
       else if (o.type === 'fileErr') { const d = dl[o.req]; if (d && !d.done) { d.done = true; d.reqs.forEach(x => delete dl[x]); d.reject(new Error(o.msg)); } }
@@ -212,10 +224,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && cl
 
 // ---------- pantallas ----------
 function nav() {
-  document.body.classList.toggle('pn', tab === 8);
-  document.body.classList.toggle('night', tab === 8 && panelNight());
-  panelWake(tab === 8);
-  $('#nav').innerHTML = TABS.map((t, i) => `<button data-t="${i}" class="${i === tab ? 'on' : ''}">${t}</button>`).join('');
+  document.body.classList.toggle('night', tab === 8 && conNight());
+  conWake(tab === 8);
+  try { if (tab === 8) localStorage.setItem('deuho_panel', '1'); else if (tab < 6) localStorage.removeItem('deuho_panel'); } catch (e) {}
+  $('#nav').innerHTML = NAVT.map(([i, t]) => `<button data-t="${i}" class="${i === tab ? 'on' : ''}">${t}</button>`).join('');
 }
 $('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tab = +b.dataset.t; sel = null; editing = null; histH = 6; hist = null; nav(); render(); scrollTo(0, 0); if (tab === 1 || tab === 2) askHistory(); });
 
@@ -225,7 +237,7 @@ function render() {
   const m = $('#main');
   if (!cfg) return setup();
   if (!st) { m.innerHTML = `<div class="card"><h2>Esperando datos…</h2><p class="sub">Si no aparecen en un minuto: comprueba en el Samsung que el acceso remoto está activado y conectado, y que el código pegado es el último (si generaste una clave nueva, cópialo otra vez).</p><button class="btn alt" id="reset">Cambiar código de acceso</button></div>`; $('#reset').onclick = () => { clearHash(); save(null); render(); }; return; }
-  const v = [summary, battery, solar, climate, relays, rules, manualsPage, logPage, panelPage][tab]();
+  const v = [summary, battery, solar, climate, relays, rules, manualsPage, logPage, consolePage][tab]();
   m.innerHTML = v;
   bind();
 }
@@ -246,8 +258,7 @@ function summary() {
   if (st.sensors && st.sensors.length) h += `<div class="card"><h2>🌡️ Clima</h2>${st.sensors.map(x => `<div class="row"><span>${esc(x.name)}</span><b>${x.temp != null ? f(x.temp) + ' °C' : '–'}${x.hum != null ? ' · ' + f(x.hum, 0) + '%' : ''}</b></div>`).join('')}</div>`;
   h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i] && chOk(d, i)); const unk = d.names.filter((_, i) => !chOk(d, i)).length; return `<div class="row"><span><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> ${esc(d.name)}</span><span class="sub">${unk === d.names.length ? '<span class="warn">estado sin confirmar</span>' : (on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado') + (unk ? ` <span class="warn">(${unk} sin confirmar)</span>` : '')}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
-  h += `<button class="btn alt" id="topanel" style="width:100%;margin-bottom:12px">🖥 Modo panel (tablet en la autocaravana)</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.32</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.33</div>`;
   return h;
 }
 
@@ -472,8 +483,7 @@ function bind() {
   });
   document.querySelectorAll('[data-h]').forEach(el => el.onclick = () => { histH = +el.dataset.h; hist = null; render(); askHistory(); });
   const rs = $('#reset'); if (rs) rs.onclick = () => { if (confirm('¿Olvidar el código de acceso de este iPhone?')) { clearHash(); save(null); location.reload(); } };
-  const tp = $('#topanel'); if (tp) tp.onclick = () => { try { localStorage.setItem('deuho_panel', '1'); } catch (e) {} tab = 8; nav(); render(); scrollTo(0, 0); };
-  if (tab === 8) bindPanel();
+  if (tab === 8) bindConsole();
   const tm = $('#toman'); if (tm) tm.onclick = () => { tab = 6; nav(); render(); scrollTo(0, 0); loadManuals(); };
   if (tab === 6) bindManuals();
   if (tab === 7) bindLog();
@@ -910,86 +920,155 @@ function bindLog() {
   renderLogList();
 }
 
-// ---------- modo panel: todo en una pantalla para una tablet fija en la autocaravana ----------
-let pNightPref = (() => { try { return localStorage.getItem('deuho_night') || 'auto'; } catch (e) { return 'auto'; } })();
+// ---------- consola: pestaña personalizable (diagrama de energía, temperaturas, accesos a relés…) ----------
+const CW = { flow: '⚡ Energía (diagrama)', clima: '🌡️ Temperatura y humedad', reles: '🔌 Accesos a relés', bat: '🔋 Batería (detalle)', solar: '☀️ Placas (detalle)', avisos: '⚙ Reglas y avisos' };
+let conCfg = (() => { try { return JSON.parse(localStorage.getItem('deuho_console') || 'null'); } catch (e) { return null; } })() || { order: ['flow', 'clima', 'reles', 'avisos'], off: ['bat', 'solar'], ch: null };
+Object.keys(CW).forEach(k => { if (!conCfg.order.includes(k) && !conCfg.off.includes(k)) conCfg.off.push(k); });
+let conEdit = false, conNightPref = (() => { try { return localStorage.getItem('deuho_night') || 'auto'; } catch (e) { return 'auto'; } })();
 const pBusy = {};
-function panelNight() { if (pNightPref === 'on') return true; if (pNightPref === 'off') return false; const h = new Date().getHours(); return h >= 22 || h < 7; }
+function conSave() { try { localStorage.setItem('deuho_console', JSON.stringify(conCfg)); } catch (e) {} }
+function conNight() { if (conNightPref === 'on') return true; if (conNightPref === 'off') return false; const h = new Date().getHours(); return h >= 22 || h < 7; }
 let wakeLock = null;
-async function panelWake(on) {
+async function conWake(on) {
+  document.body.classList.toggle('con', on);
   try {
     if (on && !wakeLock && navigator.wakeLock && !document.hidden) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
     if (!on && wakeLock) { wakeLock.release(); wakeLock = null; }
   } catch (e) {}
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && tab === 8) panelWake(true); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && tab === 8) conWake(true); });
 const isOut = n => /ext|fuera|outdoor|calle/i.test(n || '');
 function pClock() { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 function pDate() { const d = new Date(), t = d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); }
-function pRing(soc, col) {
-  const r = 52, c = 2 * Math.PI * r, v = Math.max(0, Math.min(100, soc || 0));
-  return `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--line)" stroke-width="12"/>
-    <circle cx="60" cy="60" r="${r}" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 60 60)"/>
-    <text x="60" y="68" text-anchor="middle" font-size="28" font-weight="800" fill="var(--ink)">${soc != null ? soc + '%' : '–'}</text></svg>`;
+const fresh = t => t && Date.now() - t < 300000;
+
+// diagrama de energía: placas (una por regulador) y alternador → barra → baterías y consumo
+function flowSvg() {
+  const b = st.bms && fresh(st.bms.time) ? st.bms : null;
+  const sols = (st.solars || []).length ? st.solars.filter(x => x.w != null) : (st.solar ? [Object.assign({ name: 'Placas' }, st.solar)] : []);
+  const bats = (st.batteries || []).filter(x => x.soc != null);
+  const V = b ? b.v : (st.solar && st.solar.v) || 12.8;
+  const solA = sols.reduce((a, x) => a + (fresh(x.time) ? (x.a || 0) : 0), 0);
+  const batA = b ? b.a : 0;
+  // lo que entra en la batería menos lo que dan las placas: si sobra, viene de fuera (alternador o 230 V); si falta, se consume
+  const net = b ? batA - solA : 0;
+  const extA = net > 0.5 ? net : 0, useA = b ? Math.max(0, solA - batA) : 0;
+  const W = 640, H = 400, cx = 320, busY = 200, act = a => Math.abs(a) > 0.3;
+  const spd = a => Math.max(0.35, Math.min(2.2, 4 / Math.max(0.5, Math.abs(a)))).toFixed(2);
+  const ph = d => `animation-duration:${d}s;animation-delay:-${((Date.now() / 1000) % d).toFixed(2)}s`;
+  const line = (d, col, a, rev) => `<path class="fl ${act(a) ? '' : 'off'} ${rev ? 'rev' : ''}" d="${d}" style="stroke:${col};${ph(spd(a))}"/>`;
+  const node = (x, y, w, h, ic, lb, vl, col, sub) => `<rect class="nd" x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="16"/>
+    <text x="${x}" y="${y - h / 2 + 30}" text-anchor="middle" font-size="26">${ic}</text>
+    <text class="lb" x="${x}" y="${y - h / 2 + 50}" text-anchor="middle">${esc(lb)}</text>
+    <text class="vl" x="${x}" y="${y - h / 2 + 74}" text-anchor="middle" style="fill:${col}">${vl}</text>${sub ? `<text class="lb" x="${x}" y="${y - h / 2 + 92}" text-anchor="middle">${sub}</text>` : ''}`;
+  let g = '';
+  // placas arriba
+  const ns = Math.max(1, sols.length), sw = Math.min(170, (W - 40) / ns - 12);
+  sols.forEach((x, i) => { const px = W / 2 + (i - (ns - 1) / 2) * (sw + 12), a = fresh(x.time) ? x.a || 0 : 0;
+    g += line(`M${px},106 L${px},${busY - 30} Q${px},${busY} ${px === cx ? cx : cx + Math.sign(px - cx) * 30},${busY}`, 'var(--sol)', a);
+    g += node(px, 56, sw, 100, '☀️', x.name || 'Placas', `${fresh(x.time) ? x.w : '–'} W`, 'var(--sol)', `${f(a, 1)} A`); });
+  if (!sols.length) g += node(cx, 56, 170, 100, '☀️', 'Placas', '–', 'var(--ink2)', 'sin regulador');
+  // alternador / cargador a la izquierda
+  g += line(`M118,${busY} L${cx - 40},${busY}`, 'var(--s1)', extA);
+  g += node(70, busY, 120, 104, '🚐', 'Alternador/230V', extA ? `${f(extA * V, 0)} W` : '0 W', extA ? 'var(--s1)' : 'var(--ink2)', extA ? `${f(extA, 1)} A` : 'parado');
+  // consumo a la derecha
+  g += line(`M${cx + 40},${busY} L522,${busY}`, 'var(--warn)', useA);
+  g += node(570, busY, 120, 104, '🏠', 'Consumo', `${f(useA * V, 0)} W`, useA > 0.3 ? 'var(--warn)' : 'var(--ink2)', `${f(useA, 1)} A${extA ? ' (mín.)' : ''}`);
+  g += `<circle cx="${cx}" cy="${busY}" r="7" fill="var(--ink2)"/>`;
+  // baterías abajo
+  const list = bats.length ? bats : (b ? [Object.assign({ name: 'Batería' }, b)] : []), nb = Math.max(1, list.length), bw = Math.min(190, (W - 280) / nb + 40);
+  list.forEach((x, i) => { const bx = cx + (i - (nb - 1) / 2) * (bw + 12), a = x.a || 0, o = !fresh(x.time);
+    g += line(`M${cx},${busY + 7} L${cx},${busY + 40} Q${cx},${busY + 60} ${bx},${busY + 64} L${bx},${H - 112}`, a >= 0 ? 'var(--good)' : 'var(--warn)', a, a < 0);
+    g += node(bx, H - 58, bw, 108, '🔋', x.name || 'Batería', `${x.soc != null ? x.soc + '%' : '–'}`, socColor(x.soc, o), `${a > 0 ? '+' : ''}${f(a, 1)} A · ${f(x.v, 1)} V`); });
+  if (!list.length) g += node(cx, H - 58, 190, 108, '🔋', 'Batería', '–', 'var(--ink2)', esc(st.bmsState || 'sin datos'));
+  return `<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
 }
-function panelPage() {
-  const b = st.bms, s = st.solar, ok = online !== false && st.recv && Date.now() - st.recv < 60000;
-  let h = `<div class="ptop"><div class="clk" id="pclock">${pClock()}</div><div class="dt">${pDate()}<br><span style="color:${ok ? 'var(--good)' : 'var(--bad)'}">●</span> ${ok ? 'Conectado con la autocaravana' : 'Sin datos recientes'}</div>
-    <button id="pnight" title="Modo noche">${pNightPref === 'on' ? '🌙' : pNightPref === 'off' ? '☀️' : '🌗'}</button><button id="pexit" title="Salir del modo panel">☰</button></div><div class="pgrid">`;
-  // batería
-  h += `<div class="pc"><h3>🔋 ${(st.batteries || []).length > 1 ? 'Baterías' : 'Batería'}</h3>`;
-  if (b) { const old = Date.now() - b.time > 180000, col = socColor(b.soc, old);
-    const eta = b.a > 0.3 && b.cap ? `<span>Llena en</span><b>${f((b.cap - b.rem) / b.a, 1)} h</b>` : b.a < -0.3 ? `<span>Autonomía</span><b>${f(b.rem / -b.a, 0)} h</b>` : '';
-    h += `<div class="pbat">${pRing(b.soc, col)}<div class="pkv" style="flex:1">
-      <span>Corriente</span><b style="color:${b.a > 0.05 ? 'var(--good)' : b.a < -0.05 ? 'var(--warn)' : 'inherit'}">${b.a > 0 ? '+' : ''}${f(b.a, 1)} A</b>
-      <span>Potencia</span><b>${f(b.v * b.a, 0)} W</b><span>Tensión</span><b>${f(b.v, 2)} V</b>
-      <span>Disponible</span><b>${f(b.rem, 0)} Ah</b>${eta}</div></div>
-      <div class="sub">${b.a > 0.05 ? 'Cargando' : b.a < -0.05 ? 'Gastando' : 'En reposo'} · ${ago(b.time)}${(st.batteries || []).length > 1 ? ' · ' + st.batteries.map(x => esc(x.name) + ' ' + (x.soc != null ? x.soc + '%' : '–')).join(' · ') : ''}</div>`;
-  } else h += `<div class="sub">${esc(st.bmsState)}</div>`;
-  h += `</div>`;
-  // clima
+function wFlow() {
+  const b = st.bms;
+  let t = '';
+  if (b && fresh(b.time)) t = b.a > 0.3 ? `Cargando ${f(b.a * b.v, 0)} W` + (b.cap ? ` · llena en ${f((b.cap - b.rem) / b.a, 1)} h` : '') : b.a < -0.3 ? `Gastando ${f(-b.a * b.v, 0)} W · autonomía ${f(b.rem / -b.a, 0)} h` : 'En reposo';
+  return `<div class="pc flow"><h3>⚡ Energía</h3>${flowSvg()}<div class="sub" style="text-align:center">${t}${b ? ` · total ${b.soc}% (${f(b.rem, 0)} de ${f(b.cap, 0)} Ah)` : ''}<br>Alternador y consumo se calculan con la batería y las placas (aprox.).</div></div>`;
+}
+function wClima() {
   const sens = st.sensors || [];
-  h += `<div class="pc"><h3>🌡️ Temperatura</h3>`;
-  if (sens.length) { const ord = sens.slice().sort((x, y) => isOut(x.name) - isOut(y.name));
-    h += `<div class="pclim">${ord.map(x => { const old = !x.time || Date.now() - x.time > 900000;
-      return `<div style="opacity:${old ? .5 : 1}"><small>${isOut(x.name) ? '🌳 ' : '🏠 '}${esc(x.name)}</small><div class="t">${x.temp != null ? f(x.temp) + '°' : '–'}</div><div class="h">${x.hum != null ? '💧 ' + f(x.hum, 0) + ' %' : ''}${old ? ' · sin datos' : ''}</div></div>`; }).join('')}</div>`;
-  } else h += `<div class="sub">No hay sensores. Añádelos en el Samsung: Ajustes → Sensores. Si el nombre lleva «exterior» o «fuera», sale como temperatura de fuera.</div>`;
-  h += `</div>`;
-  // solar
-  h += `<div class="pc"><h3>☀️ Placas solares</h3>`;
-  h += s ? `<div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap"><div class="pnum" style="color:${s.w > 0 ? 'var(--sol)' : 'var(--ink2)'}">${s.w} W</div><div class="pkv" style="flex:1"><span>A batería</span><b>${f(s.a, 1)} A</b><span>Hoy</span><b>${f(s.kwh, 2)} kWh</b></div></div><div class="sub">${(st.solars || []).length > 1 ? '' : esc(s.state) + ' · '}${ago(s.time)}</div>` : `<div class="sub">${esc(st.solarState || 'Sin datos')}</div>`;
-  h += `</div>`;
-  // relés
-  h += `<div class="pc prel" style="grid-column:1/-1"><h3>🔌 Relés${canCtl() ? ' · toca para encender o apagar' : ''}</h3>`;
-  if ((st.relays || []).length) h += st.relays.map(d => `<h4><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> ${esc(d.name)}${d.online ? '' : ' <span class="sub warn">sin conexión</span>'}</h4><div class="ptiles">${d.names.map((n, i) => {
-      const k = d.id + ':' + i, ok = chOk(d, i), busy = pBusy[k] && Date.now() - pBusy[k] < 15000;
-      return `<button class="ptile ${d.states[i] ? 'on' : ''} ${ok ? '' : 'unk'} ${busy ? 'busy' : ''}" data-pt="${esc(d.id)}" data-pi="${i}" data-po="${d.single ? -1 : i}" data-pv="${d.states[i] ? 1 : 0}" ${canCtl() ? '' : 'disabled'}>${esc(n)}<i>${busy ? 'enviando…' : (d.states[i] ? 'ENCENDIDO' : 'apagado') + (ok ? '' : ' · ¿?')}</i></button>`; }).join('')}</div>`).join('');
-  else h += `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`;
-  h += `</div>`;
-  // reglas en marcha y avisos
-  const msgs = [];
+  if (!sens.length) return `<div class="pc"><h3>🌡️ Temperatura</h3><div class="sub">No hay sensores. Añádelos en el Samsung: Ajustes → Sensores. Si el nombre lleva «exterior» o «fuera», sale como temperatura de fuera.</div></div>`;
+  const ord = sens.slice().sort((x, y) => isOut(x.name) - isOut(y.name));
+  return `<div class="pc"><h3>🌡️ Temperatura y humedad</h3><div class="pclim">${ord.map(x => { const old = !x.time || Date.now() - x.time > 900000;
+    return `<div style="opacity:${old ? .5 : 1}"><small>${isOut(x.name) ? '🌳 ' : '🏠 '}${esc(x.name)}</small><div class="t">${x.temp != null ? f(x.temp) + '°' : '–'}</div><div class="h">${x.hum != null ? '💧 ' + f(x.hum, 0) + ' %' : ''}${old ? ' · sin datos' : ''}</div></div>`; }).join('')}</div></div>`;
+}
+const chKey = (d, i) => d.id + ':' + i;
+function wReles() {
+  const rel = st.relays || [];
+  if (!rel.length) return `<div class="pc"><h3>🔌 Relés</h3><div class="sub">${esc(st.relayError || 'Sin relés')}</div></div>`;
+  const tiles = [];
+  rel.forEach(d => d.names.forEach((n, i) => { if (conCfg.ch && !conCfg.ch.includes(chKey(d, i))) return;
+    const k = chKey(d, i), ok = chOk(d, i), busy = pBusy[k] && Date.now() - pBusy[k] < 15000;
+    tiles.push(`<button class="ptile ${d.states[i] ? 'on' : ''} ${ok ? '' : 'unk'} ${busy ? 'busy' : ''}" data-pt="${esc(d.id)}" data-pi="${i}" data-po="${d.single ? -1 : i}" data-pv="${d.states[i] ? 1 : 0}" ${canCtl() && d.online ? '' : 'disabled'}>${esc(n)}<i>${busy ? 'enviando…' : !d.online ? 'sin conexión' : (d.states[i] ? 'ENCENDIDO' : 'apagado') + (ok ? '' : ' · ¿?')}</i></button>`); }));
+  return `<div class="pc"><h3>🔌 Relés${canCtl() ? ' · toca para cambiar' : ''}</h3>${tiles.length ? `<div class="ptiles">${tiles.join('')}</div>` : '<div class="sub">Elige los canales en «Personalizar».</div>'}</div>`;
+}
+function wBat() {
+  const b = st.bms; if (!b) return `<div class="pc"><h3>🔋 Batería</h3><div class="sub">${esc(st.bmsState)}</div></div>`;
+  return `<div class="pc"><h3>🔋 Batería</h3><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div class="pnum" style="color:${socColor(b.soc, !fresh(b.time))}">${b.soc}%</div><div class="pkv" style="flex:1">
+    <span>Corriente</span><b>${b.a > 0 ? '+' : ''}${f(b.a, 1)} A</b><span>Potencia</span><b>${f(b.v * b.a, 0)} W</b><span>Tensión</span><b>${f(b.v, 2)} V</b><span>Disponible</span><b>${f(b.rem, 0)} Ah</b></div></div>
+    ${(st.batteries || []).length > 1 ? `<div class="sub">${st.batteries.map(x => esc(x.name) + ' ' + (x.soc != null ? x.soc + '%' : '–')).join(' · ')}</div>` : ''}</div>`;
+}
+function wSolar() {
+  const s = st.solar; if (!s) return `<div class="pc"><h3>☀️ Placas</h3><div class="sub">${esc(st.solarState || 'Sin datos')}</div></div>`;
+  return `<div class="pc"><h3>☀️ Placas</h3><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div class="pnum" style="color:${s.w > 0 ? 'var(--sol)' : 'var(--ink2)'}">${s.w} W</div><div class="pkv" style="flex:1"><span>A batería</span><b>${f(s.a, 1)} A</b><span>Hoy</span><b>${f(s.kwh, 2)} kWh</b></div></div>
+    ${(st.solars || []).length > 1 ? `<div class="sub">${st.solars.map(x => esc(x.name) + ' ' + (x.w != null ? x.w + ' W' : '–')).join(' · ')}</div>` : ''}</div>`;
+}
+function wAvisos() {
+  const msgs = [], b = st.bms;
   (st.rules || []).forEach(r => { if (!r.enabled) return; const x = r.state || '';
     if (x.startsWith('active') || x.startsWith('start')) msgs.push('🚐 ' + esc(r.name) + ': en marcha');
     else if (x === 'nodata') msgs.push('⚠ ' + esc(r.name) + ': modo seguro (sin datos del sensor)'); });
   if (st.relayError) msgs.push('⚠ ' + esc(st.relayError));
   (st.relays || []).forEach(d => { if (!d.online) msgs.push('⚠ Relé «' + esc(d.name) + '» sin conexión'); });
-  if (b && Date.now() - b.time > 300000) msgs.push('⚠ La batería no envía datos desde ' + ago(b.time));
+  if (b && !fresh(b.time)) msgs.push('⚠ La batería no envía datos desde ' + ago(b.time));
   const nr = (st.rules || []).filter(r => r.enabled).length;
-  h += `<div class="pc" style="grid-column:1/-1"><h3>⚙ Reglas y avisos</h3>${msgs.length ? msgs.map(m => `<div class="pmsg">${m}</div>`).join('') : `<div class="pmsg ok">Todo en orden</div>`}<div class="sub" style="margin-top:6px">${nr} regla${nr === 1 ? '' : 's'} activa${nr === 1 ? '' : 's'}. Para cambiarlas, manuales o registros: botón ☰.</div></div>`;
-  return h + `</div>`;
+  return `<div class="pc"><h3>⚙ Reglas y avisos</h3>${msgs.length ? msgs.map(m => `<div class="pmsg">${m}</div>`).join('') : `<div class="pmsg ok">Todo en orden</div>`}<div class="sub" style="margin-top:6px">${nr} regla${nr === 1 ? '' : 's'} activa${nr === 1 ? '' : 's'}</div></div>`;
 }
-function bindPanel() {
+const WF = { flow: wFlow, clima: wClima, reles: wReles, bat: wBat, solar: wSolar, avisos: wAvisos };
+function conEditor() {
+  const row = (k, on, i, n) => `<div class="cfgl"><label><input type="checkbox" data-cw="${k}" ${on ? 'checked' : ''}> ${CW[k]}</label>${on ? `<button data-cu="${i}" ${i === 0 ? 'disabled' : ''}>▲</button><button data-cd="${i}" ${i === n - 1 ? 'disabled' : ''}>▼</button>` : ''}</div>`;
+  let h = `<div class="pc"><h3>Personalizar la consola</h3><div class="sub" style="margin-bottom:6px">Marca lo que quieres ver y ordénalo. En una tablet en horizontal, el primero ocupa la mitad izquierda y el resto la derecha. Se guarda en este aparato.</div>
+    ${conCfg.order.map((k, i) => row(k, true, i, conCfg.order.length)).join('')}${conCfg.off.map(k => row(k, false)).join('')}`;
+  const rel = st.relays || [];
+  if (rel.length) h += `<div class="sub" style="margin:12px 0 6px">Canales que salen en «Accesos a relés»:</div>${rel.map(d => `<div style="margin:6px 0"><b>${esc(d.name)}</b><div class="chk">${d.names.map((n, i) => `<label><input type="checkbox" data-cc="${esc(chKey(d, i))}" ${!conCfg.ch || conCfg.ch.includes(chKey(d, i)) ? 'checked' : ''}> ${esc(n)}</label>`).join('')}</div></div>`).join('')}`;
+  return h + `<button class="btn" id="cdone" style="width:100%;margin-top:12px">Hecho</button></div>`;
+}
+function consolePage() {
+  let h = `<div class="ctop"><div class="clk" id="pclock">${pClock()}</div><div class="dt">${pDate()}</div>
+    <button id="pnight" title="Modo noche">${conNightPref === 'on' ? '🌙' : conNightPref === 'off' ? '☀️' : '🌗'}</button><button id="cedit" title="Personalizar">⚙</button></div>`;
+  if (conEdit) return h + conEditor();
+  const ws = conCfg.order.map(k => WF[k] ? WF[k]() : '');
+  if (!ws.length) return h + `<div class="pc"><div class="sub">La consola está vacía: pulsa ⚙ para elegir qué mostrar.</div></div>`;
+  return h + `<div class="cgrid ${ws.length > 1 ? 'two' : ''}"><div class="ccol">${ws[0]}</div>${ws.length > 1 ? `<div class="ccol">${ws.slice(1).join('')}</div>` : ''}</div>`;
+}
+function bindConsole() {
   document.querySelectorAll('[data-pt]').forEach(el => el.onclick = () => {
     const k = el.dataset.pt + ':' + el.dataset.pi; if (pBusy[k] && Date.now() - pBusy[k] < 15000) return;
     const on = el.dataset.pv !== '1'; pBusy[k] = Date.now(); el.classList.add('busy'); el.querySelector('i').textContent = 'enviando…';
     send({ op: 'relay', id: el.dataset.pt, outlet: +el.dataset.po, on }, r => { delete pBusy[k]; if (!r.ok) toast('Error: ' + r.msg); else toast((on ? 'Encendido' : 'Apagado') + ' ✔'); render(); });
     setTimeout(() => { if (pBusy[k]) { delete pBusy[k]; toast('Sin respuesta de la autocaravana'); render(); } }, 15000);
   });
-  const ex = $('#pexit'); if (ex) ex.onclick = () => { try { localStorage.removeItem('deuho_panel'); } catch (e) {} tab = 0; nav(); render(); scrollTo(0, 0); };
-  const nt = $('#pnight'); if (nt) nt.onclick = () => { pNightPref = { auto: 'on', on: 'off', off: 'auto' }[pNightPref]; try { localStorage.setItem('deuho_night', pNightPref); } catch (e) {}
-    toast({ on: 'Modo noche', off: 'Modo día', auto: 'Noche automática (22 a 7 h)' }[pNightPref]); nav(); render(); };
+  const nt = $('#pnight'); if (nt) nt.onclick = () => { conNightPref = { auto: 'on', on: 'off', off: 'auto' }[conNightPref]; try { localStorage.setItem('deuho_night', conNightPref); } catch (e) {}
+    toast({ on: 'Modo noche', off: 'Modo día', auto: 'Noche automática (22 a 7 h)' }[conNightPref]); nav(); render(); };
+  const ce = $('#cedit'); if (ce) ce.onclick = () => { conEdit = !conEdit; render(); };
+  const cd = $('#cdone'); if (cd) cd.onclick = () => { conEdit = false; render(); scrollTo(0, 0); };
+  document.querySelectorAll('[data-cw]').forEach(el => el.onchange = () => { const k = el.dataset.cw;
+    conCfg.order = conCfg.order.filter(x => x !== k); conCfg.off = conCfg.off.filter(x => x !== k);
+    (el.checked ? conCfg.order : conCfg.off).push(k); conSave(); render(); });
+  const mv = (i, d) => { const o = conCfg.order, j = i + d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; conSave(); render(); };
+  document.querySelectorAll('[data-cu]').forEach(el => el.onclick = () => mv(+el.dataset.cu, -1));
+  document.querySelectorAll('[data-cd]').forEach(el => el.onclick = () => mv(+el.dataset.cd, 1));
+  document.querySelectorAll('[data-cc]').forEach(el => el.onchange = () => {
+    const all = (st.relays || []).flatMap(d => d.names.map((_, i) => chKey(d, i)));
+    let ch = conCfg.ch ? conCfg.ch.slice() : all.slice();
+    ch = el.checked ? [...new Set([...ch, el.dataset.cc])] : ch.filter(x => x !== el.dataset.cc);
+    conCfg.ch = ch.length === all.length && all.every(x => ch.includes(x)) ? null : ch; conSave(); });
 }
-setInterval(() => { if (tab !== 8) return; const c = $('#pclock'); if (c) c.textContent = pClock(); document.body.classList.toggle('night', panelNight()); }, 15000);
-
+setInterval(() => { if (tab !== 8) return; const c = $('#pclock'); if (c) c.textContent = pClock(); document.body.classList.toggle('night', conNight()); }, 15000);
 load(); nav(); render(); if (cfg) connect();
 }
 </script>
