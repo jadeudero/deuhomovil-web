@@ -186,7 +186,7 @@ body.con main .sub{font-size:calc(13px*var(--fs,1))}
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 44;
+const WEBV = 45;
 (async () => { try {
   const r = await fetch('version.txt?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
   const v = parseInt(await r.text()); const k = 'dhmUpd' + v;
@@ -205,8 +205,17 @@ function load() {
   try { cfg = JSON.parse(localStorage.getItem('deuho_cfg') || 'null'); } catch (e) { cfg = null; }
   // QR del Samsung: https://…/#DEUHO:… (lo que va tras # no sale del iPhone: no llega a GitHub).
   // Se deja en la dirección para que «Añadir a pantalla de inicio» lo conserve (iOS no comparte el almacenamiento con Safari).
-  const hm = decodeURIComponent(location.hash || '').match(/DEUHO:([A-Za-z0-9+/=]+)/);
-  if (hm) { try { const c = JSON.parse(atob(hm[1])); if (c.id && c.k) save(c); } catch (e) {} }
+  if (/DEUHO/i.test(location.hash || '')) { const c = parseCode(location.hash); if (c) save(c); }
+}
+// Acepta el código tal cual, el enlace completo del QR, con espacios, saltos de línea o en base64 «url-safe».
+function parseCode(t) {
+  t = String(t || '');
+  try { t = decodeURIComponent(t); } catch (e) {}
+  t = t.replace(/[\s\u200B-\u200D\uFEFF]/g, '');
+  const m = t.match(/DEUHO:([A-Za-z0-9+/=_-]+)/i);
+  let b = (m ? m[1] : t).replace(/-/g, '+').replace(/_/g, '/');
+  while (b.length % 4) b += '=';
+  try { const c = JSON.parse(atob(b)); return c && c.id && c.k ? c : null; } catch (e) { return null; }
 }
 function clearHash() { if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
 function save(c) { try { localStorage.setItem('deuho_cfg', JSON.stringify(c)); } catch (e) {} cfg = c; }
@@ -314,7 +323,7 @@ function summary() {
   if (st.sensors && st.sensors.length) h += `<div class="card"><h2>🌡️ Clima</h2>${st.sensors.map(x => `<div class="row"><span>${esc(x.name)}</span><b>${x.temp != null ? f(x.temp) + ' °C' : '–'}${x.hum != null ? ' · ' + f(x.hum, 0) + '%' : ''}</b></div>`).join('')}</div>`;
   h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i] && chOk(d, i)); const unk = d.names.filter((_, i) => !chOk(d, i)).length; return `<div class="row"><span><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> ${esc(d.name)}</span><span class="sub">${unk === d.names.length ? '<span class="warn">estado sin confirmar</span>' : (on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado') + (unk ? ` <span class="warn">(${unk} sin confirmar)</span>` : '')}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.44</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.45</div>`;
   return h;
 }
 
@@ -519,8 +528,9 @@ function setup() {
     <button class="btn" id="go" style="width:100%">Conectar</button>
     <p class="sub">Para tenerla como app: en Safari pulsa Compartir → «Añadir a pantalla de inicio».</p></div>`;
   $('#go').onclick = () => {
-    try { const c = JSON.parse(atob($('#code').value.trim().replace(/^DEUHO:/, ''))); if (!c.id || !c.k) throw 0; save(c); connect(); render(); }
-    catch (e) { toast('Código no válido'); }
+    const c = parseCode($('#code').value);
+    if (c) { save(c); connect(); render(); }
+    else toast('Código no válido: vuelve a copiarlo en la app (Ajustes → Acceso remoto → «Copiar código») y pégalo sin añadir nada');
   };
 }
 
