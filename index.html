@@ -186,8 +186,10 @@ body.con main .sub{font-size:calc(13px*var(--fs,1))}
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 45;
-(async () => { try {
+const WEBV = 46;
+// Dentro de la app Android (Consola): la página va en la app y habla con el servidor del propio aparato, sin internet.
+const LOCAL = !!window.DeuhoLocal;
+(async () => { if (LOCAL) return; try {
   const r = await fetch('version.txt?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
   const v = parseInt(await r.text()); const k = 'dhmUpd' + v;
   if (v > WEBV && !sessionStorage.getItem(k)) { sessionStorage.setItem(k, '1'); await fetch(location.pathname, { cache: 'reload' }); location.reload(); }
@@ -200,8 +202,10 @@ const TABS = ['Resumen', 'Batería', 'Solar', 'Clima', 'Relés', 'Reglas'];
 const NAVT = [[0, 'Resumen'], [8, 'Consola'], [1, 'Batería'], [2, 'Solar'], [3, 'Clima'], [4, 'Relés'], [5, 'Reglas']];
 let tab = 0, st = null, online = null, cfg = null, hist = null, histH = 6, sel = null, pending = {};
 try { if (localStorage.getItem('deuho_panel') === '1') tab = 8; } catch (e) {}
+if (LOCAL) tab = 8;
 
 function load() {
+  if (LOCAL) { try { cfg = JSON.parse(DeuhoLocal.cfg()); } catch (e) { cfg = null; } return; }
   try { cfg = JSON.parse(localStorage.getItem('deuho_cfg') || 'null'); } catch (e) { cfg = null; }
   // QR del Samsung: https://…/#DEUHO:… (lo que va tras # no sale del iPhone: no llega a GitHub).
   // Se deja en la dirección para que «Añadir a pantalla de inicio» lo conserve (iOS no comparte el almacenamiento con Safari).
@@ -238,12 +242,12 @@ async function enc(txt, k) { const iv = crypto.getRandomValues(new Uint8Array(12
 // ---------- conexión: a todos los servidores a la vez (redundancia) ----------
 function connect() {
   clients.forEach(c => { try { c.end(true); } catch (e) {} }); clients = []; okSet.clear(); keys = {};
-  const urls = cfg.m === 'custom' ? [cfg.h.startsWith('ws') ? cfg.h : `wss://${cfg.h.replace(/^\w+:\/\//, '').split(':')[0]}:8884/mqtt`] : PUBLIC;
+  const urls = LOCAL ? ['local'] : cfg.m === 'custom' ? [cfg.h.startsWith('ws') ? cfg.h : `wss://${cfg.h.replace(/^\w+:\/\//, '').split(':')[0]}:8884/mqtt`] : PUBLIC;
   setConn('Conectando…');
   for (const url of urls) {
     const opt = { clientId: 'dhm-web-' + rid(), reconnectPeriod: 8000, connectTimeout: 12000 };
     if (cfg.m === 'custom' && cfg.u) { opt.username = cfg.u; opt.password = cfg.p; }
-    const c = mqtt.connect(url, opt);
+    const c = url === 'local' ? localClient() : mqtt.connect(url, opt);
     c.on('connect', () => { okSet.add(url); if (!st) setConn('Servidor ✔, esperando a la autocaravana…'); c.subscribe([`${base()}/state`, `${base()}/online`, `${base()}/resp`, `${base()}/fdown`]); if (okSet.size === 1) { live(); askHistory(); } });
     c.on('close', () => { okSet.delete(url); if (!okSet.size) setConn('Sin conexión'); });
     c.on('error', () => {});
@@ -262,6 +266,15 @@ function connect() {
     });
     clients.push(c);
   }
+}
+// «Cliente» que en vez de un servidor MQTT usa el puente con la app (mismos mensajes cifrados).
+function localClient() {
+  const h = {};
+  const c = { connected: true, on(e, f) { h[e] = f; return c; }, subscribe() {}, end() {},
+    publish(topic, payload) { if (typeof payload === 'string') DeuhoLocal.publish(topic.split('/').pop(), payload); } };
+  window.__dhmIn = (sub, data) => { if (h.message) h.message(`${base()}/${sub}`, { toString: () => data }); };
+  setTimeout(() => { if (h.connect) h.connect(); DeuhoLocal.hello(); }, 0);
+  return c;
 }
 function setConn(txt) {
   const el = $('#conn');
@@ -323,7 +336,7 @@ function summary() {
   if (st.sensors && st.sensors.length) h += `<div class="card"><h2>🌡️ Clima</h2>${st.sensors.map(x => `<div class="row"><span>${esc(x.name)}</span><b>${x.temp != null ? f(x.temp) + ' °C' : '–'}${x.hum != null ? ' · ' + f(x.hum, 0) + '%' : ''}</b></div>`).join('')}</div>`;
   h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i] && chOk(d, i)); const unk = d.names.filter((_, i) => !chOk(d, i)).length; return `<div class="row"><span><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> ${esc(d.name)}</span><span class="sub">${unk === d.names.length ? '<span class="warn">estado sin confirmar</span>' : (on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado') + (unk ? ` <span class="warn">(${unk} sin confirmar)</span>` : '')}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.45</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.46</div>`;
   return h;
 }
 
@@ -552,7 +565,7 @@ function bind() {
   const rs = $('#reset'); if (rs) rs.onclick = () => { if (confirm('¿Olvidar el código de acceso de este iPhone?')) { clearHash(); save(null); location.reload(); } };
   if (tab === 8) bindConsole();
   const tm = $('#toman'); if (tm) tm.onclick = () => { tab = 6; nav(); render(); scrollTo(0, 0); loadManuals(); };
-  if (tab === 6) bindManuals();
+  if (tab === 6 && !LOCAL) bindManuals();
   if (tab === 7) bindLog();
   document.querySelectorAll('[data-log]').forEach(el => el.onclick = () => openLog(el.dataset.log));
   const rr = $('#rref'); if (rr) rr.onclick = () => { send({ op: 'refresh' }); toast('Actualizando…'); };
@@ -749,6 +762,7 @@ async function uploadFile(file, name, equip, onProg) {
 
 // --- pantalla ---
 function manualsPage() {
+  if (LOCAL) return `<div class="card"><h2>📚 Manuales</h2><p class="sub">En la tablet los manuales se abren desde la app: sal de la consola (botón atrás) → ⋮ → «Información y manuales».</p></div>`;
   let h = `<button class="btn alt" id="mback" style="margin-bottom:12px">← Volver</button><div class="card"><h2>📚 Manuales de los equipos</h2>`;
   if (canCtl()) h += `<label class="btn" style="display:block;text-align:center;margin:6px 0 10px">+ Subir manual (PDF, foto, documento…)<input type="file" id="mfile" multiple style="display:none"></label>`;
   h += `<div id="mup"></div><input type="text" id="mq" placeholder="Buscar…" value="${esc(manQ)}" autocomplete="off"><div id="mlist"></div></div>`;
@@ -932,6 +946,7 @@ const logBtn = (f, t) => `<button class="btn alt" data-log="${esc(f)}" style="wi
 const SRC = { app: '👆 Manual (Samsung)', iphone: '📱 Manual (remoto)', rule: '⚙ Regla', schedule: '🕒 Horario', fix: '🛠 Corrección de regla', test: '🧪 Prueba', external: '🔘 Cambio externo', bms: '🔋 El propio BMS', system: '📡 Conexión' };
 const EVL = { on: 'ENCENDIDO', off: 'APAGADO', offline: 'SIN CONEXIÓN', online: 'VUELVE A RESPONDER' };
 function myName(ask) {
+  if (LOCAL) return 'Consola de la tablet';
   let w = ''; try { w = localStorage.getItem('deuho_who') || ''; } catch (e) {}
   if (!w && ask) { w = (prompt('¿Cómo se llama este dispositivo? Saldrá en el registro de movimientos (p.ej. «iPhone de Jade»).') || '').trim().slice(0, 40); if (w) try { localStorage.setItem('deuho_who', w); } catch (e) {} }
   return w;
@@ -1173,7 +1188,7 @@ function consolePage() {
 // estado de conexión junto a la hora (la cabecera azul no se ve en la consola)
 function pConn() { return online === false ? '<span class="warn">● Autocaravana desconectada</span>' : !st ? '● Conectando…' : `<span style="color:var(--good)">●</span> En línea · ${esc(ago(st.t))}`; }
 // pantalla completa (sin barra del navegador)
-const fsOk = () => !!(document.documentElement.requestFullscreen && document.fullscreenEnabled) && !matchMedia('(display-mode: fullscreen)').matches;
+const fsOk = () => !LOCAL && !!(document.documentElement.requestFullscreen && document.fullscreenEnabled) && !matchMedia('(display-mode: fullscreen)').matches;
 function goFull(on) { try { if (on && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) {} }
 document.addEventListener('fullscreenchange', () => { const b = $('#pfull'); if (b) b.textContent = document.fullscreenElement ? '🗗' : '⛶'; setTimeout(fitConsole, 250); });
 // si la dejaste en pantalla completa, vuelve a ella con el primer toque (el navegador no deja hacerlo sin tocar)
