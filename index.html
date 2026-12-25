@@ -186,7 +186,7 @@ body.con main .sub{font-size:calc(13px*var(--fs,1))}
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 47;
+const WEBV = 48;
 // Dentro de la app Android (Consola): la página va en la app y habla con el servidor del propio aparato, sin internet.
 const LOCAL = !!window.DeuhoLocal;
 (async () => { if (LOCAL) return; try {
@@ -276,6 +276,18 @@ function localClient() {
   setTimeout(() => { if (h.connect) h.connect(); DeuhoLocal.hello(); }, 0);
   return c;
 }
+function showDiag(txt) {
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99;display:flex;align-items:center;justify-content:center;padding:12px';
+  d.innerHTML = `<div class="card" style="max-width:760px;width:100%;max-height:90vh;display:flex;flex-direction:column;margin:0"><h2>🩺 Diagnóstico del servidor</h2>
+    <p class="sub">No lleva claves. Pulsa «Copiar» y pégalo en el chat con Claude.</p>
+    <textarea readonly style="flex:1;min-height:45vh;font:12px ui-monospace,monospace;white-space:pre">${esc(txt)}</textarea>
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="dgc" style="flex:1">Copiar</button><button class="btn alt" id="dgx" style="flex:1">Cerrar</button></div></div>`;
+  document.body.appendChild(d);
+  d.querySelector('#dgx').onclick = () => d.remove();
+  d.querySelector('#dgc').onclick = async () => { const ta = d.querySelector('textarea');
+    try { await navigator.clipboard.writeText(txt); } catch (e) { ta.select(); document.execCommand('copy'); } toast('Copiado ✔'); };
+}
 function setConn(txt) {
   const el = $('#conn');
   if (txt) { el.textContent = txt; return; }
@@ -314,7 +326,7 @@ function socColor(s, old) { return old ? 'var(--ink2)' : s < 20 ? 'var(--bad)' :
 function render() {
   const m = $('#main');
   if (!cfg) return setup();
-  if (!st) { m.innerHTML = `<div class="card"><h2>Esperando datos…</h2><p class="sub">Si no aparecen en un minuto: comprueba en el Samsung que el acceso remoto está activado y conectado, y que el código pegado es el último (si generaste una clave nueva, cópialo otra vez).</p><button class="btn alt" id="reset">Cambiar código de acceso</button></div>`; $('#reset').onclick = () => { clearHash(); save(null); render(); }; return; }
+  if (!st) { m.innerHTML = `<div class="card"><h2>Esperando datos…</h2><p class="sub">Si no aparecen en un minuto: comprueba en el servidor (la tablet) que la vigilancia y el acceso remoto están activados, y que el código pegado es el último (si generaste una clave nueva, cópialo otra vez).</p><button class="btn alt" id="reset">Cambiar código de acceso</button></div>`; $('#reset').onclick = () => { clearHash(); save(null); render(); }; return; }
   const v = [summary, battery, solar, climate, relays, rules, manualsPage, logPage, consolePage][tab]();
   m.innerHTML = v;
   bind();
@@ -336,7 +348,8 @@ function summary() {
   if (st.sensors && st.sensors.length) h += `<div class="card"><h2>🌡️ Clima</h2>${st.sensors.map(x => `<div class="row"><span>${esc(x.name)}</span><b>${x.temp != null ? f(x.temp) + ' °C' : '–'}${x.hum != null ? ' · ' + f(x.hum, 0) + '%' : ''}</b></div>`).join('')}</div>`;
   h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i] && chOk(d, i)); const unk = d.names.filter((_, i) => !chOk(d, i)).length; return `<div class="row"><span><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> ${esc(d.name)}</span><span class="sub">${unk === d.names.length ? '<span class="warn">estado sin confirmar</span>' : (on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado') + (unk ? ` <span class="warn">(${unk} sin confirmar)</span>` : '')}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.47</div>`;
+  if (canCtl()) h += `<button class="btn alt" id="diag" style="width:100%;margin-bottom:8px">🩺 Diagnóstico del servidor</button>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.48</div>`;
   return h;
 }
 
@@ -562,6 +575,9 @@ function bind() {
     send({ op: 'bms', reg: el.dataset.bms, on, mac: el.dataset.mac || '' }, r => toast(r.ok ? 'Orden enviada ✔' : 'Error: ' + r.msg));
   });
   document.querySelectorAll('[data-h]').forEach(el => el.onclick = () => { histH = +el.dataset.h; hist = null; render(); askHistory(); });
+  const dg = $('#diag'); if (dg) dg.onclick = () => { dg.disabled = true; dg.textContent = 'Pidiendo diagnóstico…';
+    const t = setTimeout(() => { dg.disabled = false; dg.textContent = '🩺 Diagnóstico del servidor'; toast('El servidor no contesta'); }, 20000);
+    send({ op: 'diag' }, r => { clearTimeout(t); dg.disabled = false; dg.textContent = '🩺 Diagnóstico del servidor'; showDiag(r.text || r.msg || ''); }); };
   const rs = $('#reset'); if (rs) rs.onclick = () => { if (confirm('¿Olvidar el código de acceso de este iPhone?')) { clearHash(); save(null); location.reload(); } };
   if (tab === 8) bindConsole();
   const tm = $('#toman'); if (tm) tm.onclick = () => { tab = 6; nav(); render(); scrollTo(0, 0); loadManuals(); };
