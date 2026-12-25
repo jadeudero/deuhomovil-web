@@ -186,7 +186,7 @@ body.con main .sub{font-size:calc(13px*var(--fs,1))}
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 49;
+const WEBV = 50;
 // Dentro de la app Android (Consola): la página va en la app y habla con el servidor del propio aparato, sin internet.
 const LOCAL = !!window.DeuhoLocal;
 (async () => { if (LOCAL) return; try {
@@ -349,7 +349,7 @@ function summary() {
   h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i] && chOk(d, i)); const unk = d.names.filter((_, i) => !chOk(d, i)).length; return `<div class="row"><span><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> ${esc(d.name)}</span><span class="sub">${unk === d.names.length ? '<span class="warn">estado sin confirmar</span>' : (on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado') + (unk ? ` <span class="warn">(${unk} sin confirmar)</span>` : '')}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
   if (canCtl()) h += `<button class="btn alt" id="diag" style="width:100%;margin-bottom:8px">🩺 Diagnóstico del servidor</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.49${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.50${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
   return h;
 }
 
@@ -1193,7 +1193,8 @@ function conEditor() {
   return h + `<button class="btn" id="cdone" style="width:100%;margin-top:12px">Hecho</button></div>`;
 }
 function consolePage() {
-  let h = `<div class="ctop"><div class="clk" id="pclock">${pClock()}</div><div class="dt">${pDate()}<small id="pconn">${pConn()}</small></div>
+  const av = LOCAL ? DeuhoLocal.version() : (st && st.appV) || '';
+  let h = `<div class="ctop"><div class="clk" id="pclock">${pClock()}</div><div class="dt">${pDate()}<small id="pconn">${pConn()}</small>${av ? `<small id="pver" style="${LOCAL ? 'text-decoration:underline;cursor:pointer' : ''}">Deuhomovil ${esc(av)}${LOCAL ? ' · buscar actualización' : ''}</small>` : ''}</div>
     ${fsOk() ? `<button id="pfull" title="Pantalla completa">${document.fullscreenElement ? '🗗' : '⛶'}</button>` : ''}<button id="pnight" title="Modo noche">${conNightPref === 'on' ? '🌙' : conNightPref === 'off' ? '☀️' : '🌗'}</button><button id="cedit" title="Personalizar">⚙</button>${LOCAL ? '<button id="papp" style="font-size:15px;padding:0 14px">Ajustes</button><button id="pexit" title="Salir de la consola">✕</button>' : ''}</div>`;
   if (conEdit) return h + conEditor();
   h = '<div id="cfitbox"><div id="cfit">' + h;
@@ -1238,6 +1239,7 @@ function bindConsole() {
   });
   const nt = $('#pnight'); if (nt) nt.onclick = () => { conNightPref = { auto: 'on', on: 'off', off: 'auto' }[conNightPref]; try { localStorage.setItem('deuho_night', conNightPref); } catch (e) {}
     toast({ on: 'Modo noche', off: 'Modo día', auto: 'Noche automática (22 a 7 h)' }[conNightPref]); nav(); render(); };
+  const pv = $('#pver'); if (pv && LOCAL) pv.onclick = e => { e.stopPropagation(); DeuhoLocal.update(); };
   const pa = $('#papp'); if (pa) pa.onclick = e => { e.stopPropagation(); DeuhoLocal.settings(); };
   const px = $('#pexit'); if (px) px.onclick = e => { e.stopPropagation(); DeuhoLocal.close(); };
   const pf = $('#pfull'); if (pf) pf.onclick = e => { e.stopPropagation(); const on = !document.fullscreenElement; conCfg.full = on; conSave(); goFull(on); };
