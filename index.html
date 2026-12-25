@@ -186,7 +186,7 @@ body.con main .sub{font-size:calc(13px*var(--fs,1))}
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 50;
+const WEBV = 51;
 // Dentro de la app Android (Consola): la página va en la app y habla con el servidor del propio aparato, sin internet.
 const LOCAL = !!window.DeuhoLocal;
 (async () => { if (LOCAL) return; try {
@@ -230,6 +230,8 @@ const rid = () => Math.random().toString(36).slice(2, 9);
 const PUBLIC = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 let clients = [], keys = {}, lastT = 0, okSet = new Set(), editing = null;
 const canCtl = () => !!(cfg && cfg.c);
+// perfiles: código con «c» y r='user' → usuario (ve y maneja relés); con «c» sin r o r='admin' → administrador
+const isAdmin = () => canCtl() && cfg.r !== 'user';
 
 // ---------- cifrado extremo a extremo (AES-256-GCM, igual que el Samsung) ----------
 const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -237,6 +239,7 @@ const b64e = u => btoa(String.fromCharCode(...u));
 // cfg.k = clave «ver» (descifra el estado); cfg.c = clave «mandar» (solo en el código de control total)
 async function getKey(k) { if (!keys[k]) keys[k] = await crypto.subtle.importKey('raw', b64d(k), 'AES-GCM', false, ['encrypt', 'decrypt']); return keys[k]; }
 async function dec(txt) { try { const b = b64d(txt.trim()); const p = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, await getKey(cfg.k), b.slice(12)); return new TextDecoder().decode(p); } catch (e) { return null; } }
+async function decK(txt, k) { try { const b = b64d(txt.trim()); const p = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, await getKey(k), b.slice(12)); return new TextDecoder().decode(p); } catch (e) { return null; } }
 async function enc(txt, k) { const iv = crypto.getRandomValues(new Uint8Array(12)); const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await getKey(k), new TextEncoder().encode(txt))); const o = new Uint8Array(12 + c.length); o.set(iv); o.set(c, 12); return b64e(o); }
 
 // ---------- conexión: a todos los servidores a la vez (redundancia) ----------
@@ -255,7 +258,9 @@ function connect() {
       if (topic.endsWith('/fdown')) return onChunk(msg);   // trozo binario de un manual
       const t = msg.toString();
       if (topic.endsWith('/online')) { online = t === '1'; setConn(); return; }
-      const plain = await dec(t); if (!plain) return;      // no es nuestro / clave distinta
+      let plain = await dec(t);
+      if (!plain && isAdmin()) plain = await decK(t, cfg.c);   // respuestas solo para el administrador (copia de configuración)
+      if (!plain) return;      // no es nuestro / clave distinta
       let o; try { o = JSON.parse(plain); } catch (e) { return; }
       if (topic.endsWith('/state')) { if (o.t < lastT) return; lastT = o.t; st = o; st.recv = Date.now(); setConn(); if (!(editing && tab === 5) && !(conEdit && tab === 8) && (tab < 6 || tab === 8)) render(); else setConn(); }
       else if (o.type === 'history') { if (hist && hist.req === o.req) return; hist = o; if (tab === 1 || tab === 2) render(); }
@@ -275,6 +280,108 @@ function localClient() {
   window.__dhmIn = (sub, data) => { if (h.message) h.message(`${base()}/${sub}`, { toString: () => data }); };
   setTimeout(() => { if (h.connect) h.connect(); DeuhoLocal.hello(); }, 0);
   return c;
+}
+
+// ---------- ajustes del servidor (solo administrador): lo mismo que en Ajustes de la tablet ----------
+const adm = { cfg: null, found: null, scanning: false, dirty: {} };
+function admLoad() { send({ op: 'cfgGet' }, r => { if (!r.ok) return toast('Error: ' + r.msg); adm.cfg = r.cfg; adm.dirty = {}; if (tab === 9) render(); }); }
+function admInp(path, v, attrs = '') { return `<input type="text" data-af="${path}" value="${esc(v ?? '')}" ${attrs}>`; }
+function admSave(sec) { return `<button class="btn" data-asave="${sec}" style="width:100%;margin-top:8px">${adm.dirty[sec] ? '💾 Guardar cambios' : 'Guardar'}</button>`; }
+function adminPage() {
+  if (!isAdmin()) return `<div class="card">Hace falta el código de administrador.</div>`;
+  let h = `<button class="btn alt" id="aback" style="margin-bottom:12px">← Volver</button>`;
+  const c = adm.cfg;
+  if (!c) return h + `<div class="card"><h2>⚙ Ajustes del servidor</h2><p class="sub">Pidiendo los ajustes a la tablet…</p></div>`;
+  const g = c.general || {};
+  h += `<div class="card"><h2>🖥 Servidor (tablet)</h2><div class="row"><span>App</span><b>${esc(c.app || st.appV || '?')}</b></div>
+    <div class="row"><span>Baterías</span><b>${esc(st.bmsState || '')}</b></div>
+    <div class="acts" style="flex-wrap:wrap"><button class="btn alt" data-amaint="reconnectBms">↻ Reconectar BMS</button><button class="btn alt" data-amaint="restart">⟲ Reiniciar vigilancia</button>
+    <button class="btn alt" id="adiag">🩺 Diagnóstico</button><button class="btn alt" data-amaint="export">⬇ Copia de la configuración</button></div>
+    <p class="sub">La copia lleva las claves: guárdala solo en un sitio privado. Las actualizaciones de la app se confirman en la propia tablet.</p></div>`;
+  h += `<div class="card"><h2>⚙ Funcionamiento</h2>
+    <div class="fld"><label>Cargador DC-DC del alternador: corriente que da (A, 0 = no hay)</label>${admInp('general.altChargerA', g.altChargerA, 'inputmode="numeric"')}</div>
+    <div class="fld"><label>Comprobar reglas cada (segundos)</label>${admInp('general.ruleIntervalSec', g.ruleIntervalSec, 'inputmode="numeric"')}</div>
+    <div class="fld"><label>Repetir la orden de las reglas cada (minutos, 0 = nunca)</label>${admInp('general.reassertMinutes', g.reassertMinutes, 'inputmode="numeric"')}</div>
+    <div class="fld"><label>Al cerrar la app en la tablet</label><select data-af="general.stopOnClose">${opts([['false', 'Seguir vigilando 24 h (recomendado)'], ['true', 'Desconectar todo']], String(!!g.stopOnClose))}</select></div>
+    ${admSave('general')}</div>`;
+  const types = c.types || [['jk', 'JK BMS']];
+  h += `<div class="card"><h2>🔋 Baterías</h2>${(c.batteries || []).map((b, i) => `<div style="border-top:1px solid var(--line);padding:8px 0">
+    <div class="fld"><label>Nombre · <small>${esc(b.mac)}</small></label>${admInp(`batteries.${i}.name`, b.name)}</div>
+    <div class="fld"><label>Tipo</label><select data-af="batteries.${i}.type">${opts(types, b.type)}</select></div>
+    ${b.type === 'jk' ? `<div class="fld"><label>Trama (JK)</label><select data-af="batteries.${i}.protocol">${opts([['auto', 'Automática'], ['24', '24S'], ['32', '32S']], b.protocol)}</select></div>` : ''}
+    ${b.type === 'victron' ? `<div class="fld"><label>Clave Instant Readout</label>${admInp(`batteries.${i}.key`, b.key || '', `placeholder="${b.hasKey ? '•••• puesta (déjalo vacío para no cambiarla)' : '32 caracteres'}"`)}</div>
+      <div class="fld"><label>Capacidad (Ah, si el aparato no la dice)</label>${admInp(`batteries.${i}.capAh`, b.capAh, 'inputmode="decimal"')}</div>` : ''}
+    <button class="btn alt" data-adel="batteries.${i}" style="color:var(--bad)">Quitar</button></div>`).join('') || '<p class="sub">Ninguna.</p>'}
+    <p class="sub">Para añadir una, usa «Buscar equipos Bluetooth» más abajo.</p>${admSave('batteries')}</div>`;
+  h += `<div class="card"><h2>☀️ Controladores Victron</h2>${(c.solars || []).map((x, i) => `<div style="border-top:1px solid var(--line);padding:8px 0">
+    <div class="fld"><label>Nombre · <small>${esc(x.mac)}</small></label>${admInp(`solars.${i}.name`, x.name)}</div>
+    <div class="fld"><label>Clave Instant Readout</label>${admInp(`solars.${i}.key`, x.key || '', `placeholder="${x.hasKey ? '•••• puesta (déjalo vacío para no cambiarla)' : '32 caracteres (VictronConnect → Info del producto)'}"`)}</div>
+    <button class="btn alt" data-adel="solars.${i}" style="color:var(--bad)">Quitar</button></div>`).join('') || '<p class="sub">Ninguno.</p>'}${admSave('solars')}</div>`;
+  h += `<div class="card"><h2>🌡️ Sensores</h2>${(c.sensors || []).map((x, i) => `<div style="border-top:1px solid var(--line);padding:8px 0">
+    <div class="fld"><label>Nombre · <small>${esc(x.mac)}</small></label>${admInp(`sensors.${i}.name`, x.name)}</div>
+    <button class="btn alt" data-adel="sensors.${i}" style="color:var(--bad)">Quitar</button></div>`).join('') || '<p class="sub">Ninguno.</p>'}
+    <p class="sub">Si el nombre lleva «exterior» o «fuera», sale como temperatura de fuera.</p>${admSave('sensors')}</div>`;
+  h += `<div class="card"><h2>🔌 Relés por wifi local</h2>${(c.relays || []).map((x, i) => `<div style="border-top:1px solid var(--line);padding:8px 0">
+    <div class="fld"><label>Nombre · <small>${esc(x.id)}${x.ip ? ' · ' + esc(x.ip) : ''}</small></label>${admInp(`relays.${i}.name`, x.name)}</div>
+    <div class="fld"><label>Canales</label><select data-af="relays.${i}.channels">${opts([[1, '1'], [2, '2'], [4, '4']], x.channels)}</select></div>
+    ${x.channels > 1 ? Array.from({ length: x.channels }, (_, k) => `<div class="fld"><label>Canal ${k + 1}</label>${admInp(`relays.${i}.names.${k}`, (x.names || [])[k] || '')}</div>`).join('') : ''}
+    ${x.new ? `<div class="fld"><label>Clave del relé (devicekey)</label>${admInp(`relays.${i}.key`, x.key || '')}</div>` : ''}
+    <button class="btn alt" data-adel="relays.${i}" style="color:var(--bad)">Quitar</button></div>`).join('') || '<p class="sub">Ninguno.</p>'}
+    <button class="btn alt" id="arelnew" style="width:100%;margin-top:6px">+ Añadir relé a mano (id y devicekey)</button>${admSave('relays')}</div>`;
+  h += `<div class="card"><h2>📡 Buscar equipos Bluetooth</h2><p class="sub">La tablet busca durante 12 segundos lo que tiene alrededor (BMS, Victron, sensores).</p>
+    <button class="btn" id="ascan" style="width:100%" ${adm.scanning ? 'disabled' : ''}>${adm.scanning ? 'Buscando… (12 s)' : 'Buscar'}</button>
+    ${adm.found ? (adm.found.length ? adm.found.map((d, i) => `<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row"><span><b>${esc(d.name || '(sin nombre)')}</b><br><small>${esc(d.mac)} · ${d.rssi} dBm${d.kind ? ' · parece ' + { bms: 'un BMS', victron: 'Victron', sensor: 'un sensor' }[d.kind] : ''}</small></span></div>
+      <div class="acts" style="flex-wrap:wrap"><button class="btn alt" data-aadd="batteries.${i}">+ Batería</button><button class="btn alt" data-aadd="solars.${i}">+ Victron solar</button><button class="btn alt" data-aadd="sensors.${i}">+ Sensor</button></div></div>`).join('') : '<p class="sub">No se ha encontrado nada. Acerca la tablet o comprueba que el equipo está encendido.</p>') : ''}</div>`;
+  return h;
+}
+function admSet(path, v) {
+  const p = path.split('.'); let o = adm.cfg;
+  for (let i = 0; i < p.length - 1; i++) { if (o[p[i]] == null) o[p[i]] = /^\d+$/.test(p[i + 1]) ? [] : {}; o = o[p[i]]; }
+  o[p[p.length - 1]] = v; adm.dirty[p[0]] = true;
+}
+function bindAdmin() {
+  const bk = $('#aback'); if (bk) bk.onclick = () => { tab = 0; nav(); render(); scrollTo(0, 0); };
+  document.querySelectorAll('[data-af]').forEach(el => {
+    const ev = el.tagName === 'SELECT' ? 'onchange' : 'oninput';
+    el[ev] = () => { let v = el.value; const k = el.dataset.af;
+      if (/(channels|altChargerA|ruleIntervalSec|reassertMinutes)$/.test(k)) v = parseInt(v) || 0;
+      else if (/capAh$/.test(k)) v = parseFloat(String(v).replace(',', '.')) || 0;
+      else if (/stopOnClose$/.test(k)) v = v === 'true';
+      admSet(k, v);
+      const b = document.querySelector(`[data-asave="${k.split('.')[0]}"]`); if (b) b.textContent = '💾 Guardar cambios';
+      if (el.tagName === 'SELECT' && /(type|channels)$/.test(k)) render(); };
+  });
+  document.querySelectorAll('[data-adel]').forEach(el => el.onclick = () => { const [sec, i] = el.dataset.adel.split('.');
+    if (!confirm('¿Quitar este equipo? (se aplica al pulsar Guardar)')) return; adm.cfg[sec].splice(+i, 1); adm.dirty[sec] = true; render(); });
+  document.querySelectorAll('[data-asave]').forEach(el => el.onclick = () => { const sec = el.dataset.asave;
+    let data = adm.cfg[sec];
+    if (sec === 'relays') data = data.map(x => ({ id: x.id, name: x.name, channels: x.channels, names: (x.names || []).slice(0, x.channels), key: x.key || '' }));
+    if (sec === 'relays' && data.some(x => !x.id)) return toast('Falta el id de algún relé');
+    el.disabled = true; el.textContent = 'Guardando…';
+    send({ op: 'cfgSet', section: sec, data }, r => { el.disabled = false; toast(r.ok ? r.msg : 'Error: ' + r.msg); if (r.ok) setTimeout(admLoad, 1500); else el.textContent = '💾 Guardar cambios'; });
+    setTimeout(() => { if (el.disabled) { el.disabled = false; el.textContent = '💾 Guardar cambios'; toast('Sin respuesta de la tablet'); } }, 20000); });
+  document.querySelectorAll('[data-amaint]').forEach(el => el.onclick = () => { const a = el.dataset.amaint;
+    if (a === 'restart' && !confirm('¿Reiniciar la vigilancia en la tablet? (unos segundos sin datos)')) return;
+    send({ op: 'maint', action: a }, r => {
+      if (a === 'export' && r.ok && r.export) { const bl = new Blob([r.export], { type: 'application/json' }); const u = URL.createObjectURL(bl);
+        const l = document.createElement('a'); l.href = u; l.download = 'deuhomovil-config-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(l); l.click(); l.remove();
+        setTimeout(() => URL.revokeObjectURL(u), 5000); toast('Copia descargada ✔ (guárdala en privado)'); }
+      else toast(r.ok ? r.msg : 'Error: ' + r.msg); }); });
+  const dg = $('#adiag'); if (dg) dg.onclick = () => send({ op: 'diag' }, r => showDiag(r.text || r.msg || ''));
+  const sc = $('#ascan'); if (sc) sc.onclick = () => { adm.scanning = true; adm.found = null; render();
+    send({ op: 'bleScan', sec: 12 }, r => { adm.scanning = false; adm.found = r.found || []; if (tab === 9) render(); });
+    setTimeout(() => { if (adm.scanning) { adm.scanning = false; adm.found = []; if (tab === 9) render(); toast('La tablet no contestó a la búsqueda'); } }, 30000); };
+  document.querySelectorAll('[data-aadd]').forEach(el => el.onclick = () => { const [sec, i] = el.dataset.aadd.split('.'); const d = adm.found[+i];
+    const list = adm.cfg[sec] = adm.cfg[sec] || [];
+    if (list.some(x => (x.mac || '').toUpperCase() === d.mac.toUpperCase())) return toast('Ya está en la lista');
+    const name = prompt('Nombre para «' + (d.name || d.mac) + '»', d.name || '') ; if (name == null) return;
+    if (sec === 'batteries') list.push({ mac: d.mac, name: name || 'Batería', type: d.kind === 'victron' ? 'victron' : 'jk', protocol: 'auto', capAh: 0 });
+    else if (sec === 'solars') { const k = prompt('Clave Instant Readout del Victron (32 caracteres). En VictronConnect: el equipo → ⚙ → Info del producto → Instant readout.', ''); if (!k) return; list.push({ mac: d.mac, name: name || 'Placas', key: k.trim() }); }
+    else list.push({ mac: d.mac, name: name || 'Sensor' });
+    adm.dirty[sec] = true; render(); toast('Añadido: ahora pulsa «Guardar» en su sección'); });
+  const rn = $('#arelnew'); if (rn) rn.onclick = () => { const id = (prompt('Id del relé (10 caracteres, p.ej. 100101cd5d)') || '').trim(); if (!id) return;
+    const key = (prompt('Clave del relé (devicekey)') || '').trim(); if (!key) return;
+    adm.cfg.relays = adm.cfg.relays || []; adm.cfg.relays.push({ id, key, name: 'Relé nuevo', channels: 4, names: [], new: true }); adm.dirty.relays = true; render(); };
 }
 function showDiag(txt) {
   const d = document.createElement('div');
@@ -302,6 +409,7 @@ async function send(cmd, cb) {
   const viewOnly = ['live', 'history', 'manuals', 'manualGet', 'log'].includes(cmd.op);
   if (cmd.op === 'relay' || cmd.op === 'bms') { const w = myName(true); if (w) cmd.who = w; }
   if (!viewOnly && !canCtl()) { toast('Tu código es de solo ver'); return; }
+  if (!viewOnly && !isAdmin() && !['relay', 'refresh'].includes(cmd.op)) { toast('Tu código es de usuario: solo puede manejar relés'); return; }
   cmd.req = cmd.req || rid(); cmd.ts = Date.now(); if (cb) pending[cmd.req] = cb;
   const payload = await enc(JSON.stringify(cmd), viewOnly ? cfg.k : cfg.c);
   live_.forEach(c => c.publish(`${base()}/cmd`, payload));
@@ -327,7 +435,7 @@ function render() {
   const m = $('#main');
   if (!cfg) return setup();
   if (!st) { m.innerHTML = `<div class="card"><h2>Esperando datos…</h2><p class="sub">Si no aparecen en un minuto: comprueba en el servidor (la tablet) que la vigilancia y el acceso remoto están activados, y que el código pegado es el último (si generaste una clave nueva, cópialo otra vez).</p><button class="btn alt" id="reset">Cambiar código de acceso</button></div>`; $('#reset').onclick = () => { clearHash(); save(null); render(); }; return; }
-  const v = [summary, battery, solar, climate, relays, rules, manualsPage, logPage, consolePage][tab]();
+  const v = [summary, battery, solar, climate, relays, rules, manualsPage, logPage, consolePage, adminPage][tab]();
   m.innerHTML = v;
   bind();
 }
@@ -345,17 +453,18 @@ function summary() {
   h += s ? `<div class="big" style="color:${s.w > 0 ? 'var(--sol)' : 'var(--ink2)'}">${s.w} W</div><div class="sub">${ns > 1 ? '' : esc(s.state) + ' · '}hoy ${f(s.kwh, 2)} kWh · ${ago(s.time)}</div>` : `<div class="sub">${esc(st.solarState || 'Sin Victron')}</div>`;
   h += `</div>`;
   if (!canCtl()) h += `<div class="sub" style="padding:0 6px 12px">👁 Código de solo ver: puedes consultar todo pero no cambiar nada.</div>`;
+  else if (!isAdmin()) h += `<div class="sub" style="padding:0 6px 12px">👤 Código de usuario: puedes ver todo y encender o apagar relés.</div>`;
   if (st.sensors && st.sensors.length) h += `<div class="card"><h2>🌡️ Clima</h2>${st.sensors.map(x => `<div class="row"><span>${esc(x.name)}</span><b>${x.temp != null ? f(x.temp) + ' °C' : '–'}${x.hum != null ? ' · ' + f(x.hum, 0) + '%' : ''}</b></div>`).join('')}</div>`;
   h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i] && chOk(d, i)); const unk = d.names.filter((_, i) => !chOk(d, i)).length; return `<div class="row"><span><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> ${esc(d.name)}</span><span class="sub">${unk === d.names.length ? '<span class="warn">estado sin confirmar</span>' : (on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado') + (unk ? ` <span class="warn">(${unk} sin confirmar)</span>` : '')}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
-  if (canCtl()) h += `<button class="btn alt" id="diag" style="width:100%;margin-bottom:8px">🩺 Diagnóstico del servidor</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.50${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
+  if (isAdmin()) h += `<button class="btn" id="toadm" style="width:100%;margin-bottom:8px">⚙ Ajustes del servidor (tablet)</button><button class="btn alt" id="diag" style="width:100%;margin-bottom:8px">🩺 Diagnóstico del servidor</button>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.51${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
   return h;
 }
 
 function rangeSeg() { return `<div class="seg">${[6, 24, 168].map(x => `<button class="btn ${x === histH ? '' : 'alt'}" data-h="${x}">${x === 168 ? '7 días' : x + ' h'}</button>`).join('')}</div>`; }
 function switches(x) {
-  if (!canCtl() || x.sw === false || x.chg == null) return '';
+  if (!isAdmin() || x.sw === false || x.chg == null) return '';
   // botones explícitos (activar / cortar): no dependen de que el estado leído sea el correcto
   const bb = (reg, lb, v) => `<div class="row"><span>${lb}: <b style="color:${v ? 'var(--good)' : 'var(--bad)'}">${v ? 'ON' : 'OFF'}</b></span><span style="display:flex;gap:6px"><button class="btn ${v ? 'alt' : ''}" style="padding:6px 12px" data-bms="${reg}" data-on="1" data-mac="${esc(x.id)}" data-bn="${esc(x.name)}">Activar</button><button class="btn ${v ? '' : 'alt'}" style="padding:6px 12px" data-bms="${reg}" data-on="0" data-mac="${esc(x.id)}" data-bn="${esc(x.name)}">Cortar</button></span></div>`;
   return bb('charge', 'Carga', x.chg) + bb('discharge', 'Descarga', x.dsg);
@@ -469,14 +578,14 @@ const hhmm = m => String(m / 60 | 0).padStart(2, '0') + ':' + String(m % 60).pad
 function rules() {
   if (editing) return ruleForm();
   const stTxt = { below: 'último: por debajo', above: 'último: por encima', sched_on: 'último: encendido por horario', sched_off: 'último: apagado por horario', mid: 'entre los dos límites: no toca nada (lo manual se respeta)', nodata: 'último: modo seguro por falta de datos', idle: 'esperando', 'start:1': 'EN MARCHA · al terminar vuelve a ENCENDIDO', 'active:1': 'EN MARCHA · al terminar vuelve a ENCENDIDO', 'start:0': 'EN MARCHA · al terminar vuelve a APAGADO', 'active:0': 'EN MARCHA · al terminar vuelve a APAGADO', 'start:?': 'EN MARCHA', 'active:?': 'EN MARCHA', 'end:1': 'terminando: devolviendo el canal a como estaba', 'end:0': 'terminando: devolviendo el canal a como estaba' };
-  let h = canCtl() ? `<div class="acts" style="margin:0 0 12px"><button class="btn" data-new="threshold">+ Regla por valor</button><button class="btn" data-new="schedule">+ Horario</button></div><button class="btn alt" data-new="heat" style="width:100%;margin-bottom:12px">🔥 + Calefacción (termostato con sensores)</button><button class="btn alt" data-new="drive" style="width:100%;margin-bottom:12px">🚐 + Mientras circulo (alternador)</button>` : '';
+  let h = isAdmin() ? `<div class="acts" style="margin:0 0 12px"><button class="btn" data-new="threshold">+ Regla por valor</button><button class="btn" data-new="schedule">+ Horario</button></div><button class="btn alt" data-new="heat" style="width:100%;margin-bottom:12px">🔥 + Calefacción (termostato con sensores)</button><button class="btn alt" data-new="drive" style="width:100%;margin-bottom:12px">🚐 + Mientras circulo (alternador)</button>` : '';
   if (!(st.rules || []).length) h += `<div class="card">No hay reglas todavía.</div>`;
   h += `<div class="sub" style="padding:0 6px 10px">Las reglas actúan solo en el momento en que se cumple la condición (o empieza/acaba el horario). Si después cambias el canal a mano, se respeta hasta que la condición se vuelva a cumplir.</div>`;
   h += (st.rules || []).map((r, i) => `<div class="card" style="opacity:${r.enabled ? 1 : .6}">
-    <div class="row" style="padding:0"><h2 style="margin:0">${r.raw && r.raw.type === 'schedule' ? '🕒 ' : r.raw && r.raw.type === 'while' ? '🚐 ' : ''}${esc(r.name)}</h2>${canCtl() && r.raw ? `<label class="sw"><input type="checkbox" data-rtog="${i}" ${r.enabled ? 'checked' : ''}><span></span></label>` : `<span class="sub">${r.enabled ? 'activa' : 'desactivada'}</span>`}</div>
+    <div class="row" style="padding:0"><h2 style="margin:0">${r.raw && r.raw.type === 'schedule' ? '🕒 ' : r.raw && r.raw.type === 'while' ? '🚐 ' : ''}${esc(r.name)}</h2>${isAdmin() && r.raw ? `<label class="sw"><input type="checkbox" data-rtog="${i}" ${r.enabled ? 'checked' : ''}><span></span></label>` : `<span class="sub">${r.enabled ? 'activa' : 'desactivada'}</span>`}</div>
     <div style="white-space:pre-line">${esc(r.desc)}</div><div class="sub">${esc(stTxt[r.state] || 'sin aplicar aún')}</div>
-    ${canCtl() && r.raw ? `<div class="acts"><button class="btn alt" data-redit="${i}">Editar</button><button class="btn alt" data-rdel="${i}">Borrar</button></div>` : ''}</div>`).join('');
-  if (!canCtl()) h += `<div class="sub" style="padding:0 6px">Tu código es de solo ver: para cambiar reglas hace falta el código de control total.</div>`;
+    ${isAdmin() && r.raw ? `<div class="acts"><button class="btn alt" data-redit="${i}">Editar</button><button class="btn alt" data-rdel="${i}">Borrar</button></div>` : ''}</div>`).join('');
+  if (!isAdmin()) h += `<div class="sub" style="padding:0 6px">Para cambiar reglas hace falta el código de administrador.</div>`;
   return h;
 }
 function opts(list, cur) { return list.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(l)}</option>`).join(''); }
@@ -580,8 +689,10 @@ function bind() {
     send({ op: 'diag' }, r => { clearTimeout(t); dg.disabled = false; dg.textContent = '🩺 Diagnóstico del servidor'; showDiag(r.text || r.msg || ''); }); };
   const rs = $('#reset'); if (rs) rs.onclick = () => { if (confirm('¿Olvidar el código de acceso de este iPhone?')) { clearHash(); save(null); location.reload(); } };
   if (tab === 8) bindConsole();
+  const ta = $('#toadm'); if (ta) ta.onclick = () => { tab = 9; adm.cfg = null; nav(); render(); scrollTo(0, 0); admLoad(); };
   const tm = $('#toman'); if (tm) tm.onclick = () => { tab = 6; nav(); render(); scrollTo(0, 0); loadManuals(); };
   if (tab === 6 && !LOCAL) bindManuals();
+  if (tab === 9) bindAdmin();
   if (tab === 7) bindLog();
   document.querySelectorAll('[data-log]').forEach(el => el.onclick = () => openLog(el.dataset.log));
   const rr = $('#rref'); if (rr) rr.onclick = () => { send({ op: 'refresh' }); toast('Actualizando…'); };
@@ -780,7 +891,7 @@ async function uploadFile(file, name, equip, onProg) {
 function manualsPage() {
   if (LOCAL) return `<div class="card"><h2>📚 Manuales</h2><p class="sub">En la tablet los manuales se abren desde la app: sal de la consola (botón atrás) → ⋮ → «Información y manuales».</p></div>`;
   let h = `<button class="btn alt" id="mback" style="margin-bottom:12px">← Volver</button><div class="card"><h2>📚 Manuales de los equipos</h2>`;
-  if (canCtl()) h += `<label class="btn" style="display:block;text-align:center;margin:6px 0 10px">+ Subir manual (PDF, foto, documento…)<input type="file" id="mfile" multiple style="display:none"></label>`;
+  if (isAdmin()) h += `<label class="btn" style="display:block;text-align:center;margin:6px 0 10px">+ Subir manual (PDF, foto, documento…)<input type="file" id="mfile" multiple style="display:none"></label>`;
   h += `<div id="mup"></div><input type="text" id="mq" placeholder="Buscar…" value="${esc(manQ)}" autocomplete="off"><div id="mlist"></div></div>`;
   h += `<div class="sub" style="padding:0 6px 12px">Toca un manual para abrirlo. La primera vez se descarga del móvil de la autocaravana (gasta sus datos); después queda guardado en este iPhone.${canCtl() ? '' : ' Tu código es de solo ver: para subir, cambiar o borrar manuales hace falta el de control total.'}</div>`;
   return h;
@@ -838,7 +949,7 @@ function renderManList() {
           <div class="fld"><label>Equipo</label><input type="text" id="medequip" list="mequips" value="${esc(m.equip)}" autocomplete="off"></div>
           <div class="acts"><button class="btn" data-medsave="${esc(m.id)}">Guardar</button><button class="btn alt" data-medno="1">Cancelar</button></div></div>`;
         else h += `<div class="acts" style="flex-wrap:wrap;margin-bottom:8px"><button class="btn alt" data-mopen="${esc(m.id)}">Abrir</button><button class="btn alt" data-mshare="${esc(m.id)}">Compartir / guardar</button>
-          ${canCtl() ? `<button class="btn alt" data-medit="${esc(m.id)}">Cambiar nombre o equipo</button><button class="btn alt" data-mdel="${esc(m.id)}" style="color:var(--bad)">Borrar</button>` : ''}
+          ${isAdmin() ? `<button class="btn alt" data-medit="${esc(m.id)}">Cambiar nombre o equipo</button><button class="btn alt" data-mdel="${esc(m.id)}" style="color:var(--bad)">Borrar</button>` : ''}
           ${here ? `<button class="btn alt" data-mforget="${esc(m.id)}">Quitar copia de este iPhone</button>` : ''}</div>`;
       }
     }
