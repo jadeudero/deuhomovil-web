@@ -1,7 +1,7 @@
 {
- "code": 45,
- "name": "0.45",
+ "code": 46,
+ "name": "0.46",
  "file": "Deuhomovil.apk",
- "sha256": "ee147354d391b639f7cd4cc563b072e91b297a4772ab1c2fa8ef926da9ac0d9d",
- "notes": "Perfiles usuario y administrador; ajustes de la tablet desde el iPhone."
+ "sha256": "e763cd1dd7b8d30267e4557e662b4ecfa4eed07dd9785539dd60e58960e00056",
+ "notes": "Batería, cobertura y punto de acceso de la tablet en la consola y en Resumen."
 }
