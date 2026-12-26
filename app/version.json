@@ -1,7 +1,7 @@
 {
- "code": 46,
- "name": "0.46",
+ "code": 47,
+ "name": "0.47",
  "file": "Deuhomovil.apk",
- "sha256": "e763cd1dd7b8d30267e4557e662b4ecfa4eed07dd9785539dd60e58960e00056",
- "notes": "Batería, cobertura y punto de acceso de la tablet en la consola y en Resumen."
+ "sha256": "e38eb637e3286eeebca512320c61ae0bdfecd38339a9b4198a9180b3c5d02efd",
+ "notes": "La consola deduce el alternador de lo medido (batería y placas)."
 }
