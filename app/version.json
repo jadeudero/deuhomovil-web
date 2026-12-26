@@ -1,7 +1,7 @@
 {
- "code": 50,
- "name": "0.50",
+ "code": 51,
+ "name": "0.51",
  "file": "Deuhomovil.apk",
- "sha256": "b545ff017b7ac9fcff2159f01ebd356e411d71d337fce0b9d0e6fa9c025ed075",
- "notes": "Tamaño de letra para cada panel de la consola y números del flujo más grandes."
+ "sha256": "45bbdba14c904c060c2baae29e9c1c08efafa6ddef772f9d2793c48b49765be0",
+ "notes": "Amperios grandes en el diagrama de energía."
 }
