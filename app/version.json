@@ -1,7 +1,7 @@
 {
- "code": 55,
- "name": "0.55",
+ "code": 56,
+ "name": "0.56",
  "file": "Deuhomovil.apk",
- "sha256": "db6a4d7e7ab1f9c407322cad849542c9782b2c33e90d1ba171d60ece3191684b",
- "notes": "Consola estable, cabecera y temperaturas bien ajustadas."
+ "sha256": "329e84d8b91475b5e5d388dc2ae06e5c23edaa3eaedb597a3d5457064abd7b9a",
+ "notes": "Tamaño de cada parte de los paneles; nombre de relés corregido."
 }
