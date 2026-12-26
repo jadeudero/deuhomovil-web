@@ -1,7 +1,7 @@
 {
- "code": 47,
- "name": "0.47",
+ "code": 48,
+ "name": "0.48",
  "file": "Deuhomovil.apk",
- "sha256": "e38eb637e3286eeebca512320c61ae0bdfecd38339a9b4198a9180b3c5d02efd",
- "notes": "La consola deduce el alternador de lo medido (batería y placas)."
+ "sha256": "5163283e0ce7e04090ac9ca4e78baefc39d0945d27119a075b17d035fb443e83",
+ "notes": "Corrección: vuelve el cálculo del alternador anterior."
 }
