@@ -1,7 +1,7 @@
 {
- "code": 56,
- "name": "0.56",
+ "code": 57,
+ "name": "0.57",
  "file": "Deuhomovil.apk",
- "sha256": "329e84d8b91475b5e5d388dc2ae06e5c23edaa3eaedb597a3d5457064abd7b9a",
- "notes": "Tamaño de cada parte de los paneles; nombre de relés corregido."
+ "sha256": "67c77a0c21b336a6869c42fa40df523389e9777f00bc97b1b7dc00e36693eb9f",
+ "notes": "Iconos del flujo más grandes."
 }
