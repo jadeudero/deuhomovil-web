@@ -1,7 +1,7 @@
 {
- "code": 57,
- "name": "0.57",
+ "code": 58,
+ "name": "0.58",
  "file": "Deuhomovil.apk",
- "sha256": "67c77a0c21b336a6869c42fa40df523389e9777f00bc97b1b7dc00e36693eb9f",
- "notes": "Iconos del flujo más grandes."
+ "sha256": "f5e7247e79f9a8879687aa72d71114742f41a7e697452732da14cf7996efa4d8",
+ "notes": "El flujo ocupa todo el ancho; los relés rellenan su tarjeta."
 }
