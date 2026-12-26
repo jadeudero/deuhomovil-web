@@ -144,7 +144,7 @@ body.con.fit .flow svg{max-height:calc(var(--av,9999px) - var(--fh,200px))}
 .flow .fl.off{display:none}
 .flow .fl.rev{animation-direction:reverse}
 @keyframes fdash{to{stroke-dashoffset:-16}}
-.flow text{fill:var(--ink);font-family:inherit}
+.flow text{fill:var(--ink);font-family:inherit;paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round}
 .flow .lb{fill:var(--ink2);font-size:calc(14px*var(--fl,1));letter-spacing:.05em;font-weight:600}
 .flow .vl{font-size:calc(29px*var(--ft,1));font-weight:400;letter-spacing:-.01em}
 .flow .sb{fill:var(--ink2);font-size:calc(14.5px*var(--fa,1))}
@@ -163,8 +163,8 @@ body.con.fit .flow svg{max-height:calc(var(--av,9999px) - var(--fh,200px))}
 .pclim>div{container-type:inline-size}
 .pclim .t{font-size:calc(clamp(60px,8.5vw,120px)*var(--fs,1));font-size:min(calc(clamp(60px,8.5vw,120px)*var(--fs,1)),50cqw);font-weight:200;line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .pclim .t sup{font-size:.42em;font-weight:300;vertical-align:.95em;margin-left:2px;color:var(--ink2)}
-.hbar{display:flex;align-items:center;gap:8px;font-size:calc(19px*var(--fs,1));color:var(--ink2);margin-top:4px}
-.hbar div{flex:1;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.hbar div i{display:block;height:100%;background:var(--s1);border-radius:2px}
+.hbar{display:flex;align-items:center;gap:8px;font-size:calc(19px*var(--fs,1));font-size:min(calc(clamp(60px,8.5vw,120px)*var(--fs,1)*.36),17cqw);color:var(--ink2);margin-top:4px}
+.hbar div{flex:1;height:.25em;max-height:10px;border-radius:2px;background:var(--line);overflow:hidden}.hbar div i{display:block;height:100%;background:var(--s1);border-radius:2px}
 .ptiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(128px*var(--fs,1)),1fr));gap:10px}
 .ptile{border:1px solid var(--line);border-radius:18px;min-height:calc(76px*var(--fs,1));padding:10px 12px;text-align:left;font:500 calc(18px*var(--fs,1))/1.25 inherit;background:color-mix(in srgb,var(--ink) 4%,transparent);color:var(--ink);position:relative;transition:background .2s,box-shadow .2s}
 .ptile:before{content:"";position:absolute;right:12px;top:12px;width:9px;height:9px;border-radius:50%;background:var(--line)}
@@ -200,7 +200,7 @@ body.con main .sub{font-size:calc(13px*var(--fs,1))}
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 57;
+const WEBV = 58;
 // Dentro de la app Android (Consola): la página va en la app y habla con el servidor del propio aparato, sin internet.
 const LOCAL = !!window.DeuhoLocal;
 (async () => { if (LOCAL) return; try {
@@ -473,7 +473,7 @@ function summary() {
   { const p = pDevParts(); if (p && p.length) h += `<div class="card"><h2>📱 Tablet (servidor)</h2><div class="sub" style="font-size:15px;line-height:1.7">${p.join(' &nbsp;·&nbsp; ')}</div></div>`; }
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
   if (isAdmin()) h += `<button class="btn" id="toadm" style="width:100%;margin-bottom:8px">⚙ Ajustes del servidor (tablet)</button><button class="btn alt" id="diag" style="width:100%;margin-bottom:8px">🩺 Diagnóstico del servidor</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.57${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.58${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
   return h;
 }
 
@@ -1210,13 +1210,13 @@ function flowSvg() {
   else if (b && net > 0.5) { const m = useMem(); if (m != null) { useA = m; useEst = true; } else useUnk = true; extA = net + useA; }
   else if (b) { useA = Math.max(0, solA - batA); useLearn(useA); }
   const big = conFitMode(), lite = !!conCfg.flowLite, fk = (conCfg.fs || 1) * szOf('flow');
-  const fs0 = big ? Math.min(3, fk * 1.7) : Math.min(2.2, fk), pcw = (document.querySelector('.flow') || {}).clientWidth || (innerWidth < 900 ? innerWidth - 24 : Math.min(innerWidth, 1400) * .54) - 36;
-  const W = Math.round(Math.max(420, Math.min(Math.max(640, 300 * fs0), big ? 9999 : pcw * 1.15))), nr = W < 600, fs = nr ? Math.min(fs0, 1.4) : fs0;
+  const fs0 = big ? Math.min(4.2, fk * 1.7) : Math.min(2.2, fk), pcw = (document.querySelector('.flow') || {}).clientWidth || (innerWidth < 900 ? innerWidth - 24 : Math.min(innerWidth, 1400) * .54) - 36;
+  const W = Math.round(Math.max(420, Math.min(Math.max(640, (big ? 235 : 300) * fs0), big ? 9999 : pcw * 1.15))), nr = W < 600, fs = nr ? Math.min(fs0, 1.4) : fs0;
   // medidas verticales a partir del tamaño de letra, para que nada se monte al agrandar
-  const R0 = 36, cx = Math.round(W / 2), act = a => Math.abs(a) > 0.3;
+  const R0 = Math.round(36 / (1 + (fs - 1) * 0.4)), ik = R0 / 36, cx = Math.round(W / 2), act = a => Math.abs(a) > 0.3;
   // los números crecen con fs; los nombres y líneas pequeñas, a la mitad (fl), para no ensanchar el dibujo
   // los amperios (línea de debajo) crecen casi como los números: fa
-  const fl = 1 + (fs - 1) * 0.5, fa = 1 + (fs - 1) * 0.85;
+  const fl = 1 + (fs - 1) * 0.45, fa = 1 + (fs - 1) * 0.95;
   const vy = R0 + 8 + 26 * fs, sy = vy + (lite ? 0 : 10 + 14 * fa), ly = R0 + 12 + 8 * fl, dsc = lite ? 7 * fs : 4 * fa;
   const py = Math.round(ly + 14 * fl + 4), by = Math.round(py + sy + dsc + 11 * fl + 10 + ly);
   const byy = Math.round(by + Math.max(sy + dsc, 50) + 11 * fl + 10 + ly), H = Math.round(byy + sy + dsc + 6), un = v => `<tspan style="font-size:${(15 * fs).toFixed(1)}px" fill="var(--ink2)"> ${v}</tspan>`;
@@ -1228,7 +1228,7 @@ function flowSvg() {
   const line = (d, col, a, rev) => `<path class="trk" d="${d}"/><path class="fl ${act(a) ? '' : 'off'} ${rev ? 'rev' : ''}" d="${d}" filter="url(#glw)" style="stroke:${col};${ph(spd(a))}"/>`;
   const node = (x, y, ic, col, on, lb, vl, sb, extra = '') => `<text class="lb" x="${x}" y="${y - ly}" text-anchor="middle">${esc(lb).toUpperCase()}</text>
     <circle cx="${x}" cy="${y}" r="${R0}" fill="${on ? col : 'none'}" fill-opacity=".12" stroke="${on ? col : 'var(--line)'}" stroke-width="2" ${on ? 'filter="url(#glw)"' : ''}/>
-    <g transform="translate(${x - 20},${y - 20}) scale(1.25)" fill="none" stroke="${on ? col : 'var(--ink2)'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[ic] || ''}${extra}</g>
+    <g transform="translate(${x - 20 * ik},${y - 20 * ik}) scale(${(1.25 * ik).toFixed(3)})" fill="none" stroke="${on ? col : 'var(--ink2)'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[ic] || ''}${extra}</g>
     <text class="vl" x="${x}" y="${y + vy}" text-anchor="middle" style="fill:${on ? col : 'var(--ink)'}">${vl}</text>
     ${sb && !lite ? `<text class="sb" x="${x}" y="${y + sy}" text-anchor="middle">${sb}</text>` : ''}`;
   let g = `<defs><filter id="glw" filterUnits="userSpaceOnUse" x="-60" y="-60" width="${W + 120}" height="${H + 120}"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
@@ -1241,20 +1241,20 @@ function flowSvg() {
     g += node(px, py, 'sun', 'var(--sol)', act(a), x.name || 'Placas', w != null ? `${w}${un('W')}` : '–', `${f(a, 1)} A`); });
   if (!sols.length) g += node(cx, py, 'sun', 'var(--sol)', false, 'Placas', '–', 'sin regulador');
   // alternador / 230 V a la izquierda, consumo a la derecha
-  const sx = Math.round(Math.max(R0 + 34, 52 * fs + 8)), ex = sx + R0 + 10;
+  const sx = Math.round(Math.max(R0 + 34, 32 * fs + 14)), ex = sx + R0 + 10;
   g += line(`M${ex},${by} L${cx - 9},${by}`, GIN, extA) + arw(Math.round((ex + cx) / 2), by, 1, 0, GIN, extA);
   g += node(sx, by, 'van', 'var(--s1)', act(extA), fs > 1.1 || nr ? 'Alternador' : 'Alternador · 230V', `${useEst ? '≈' : useUnk ? '≥' : ''}${f(extA * V, 0)}${un('W')}`, extA ? `${f(extA, 1)} A${flowNom ? ' nominal' : ''}` : 'parado');
   g += line(`M${cx + 9},${by} L${W - ex},${by}`, GOUT, useA) + arw(Math.round((cx + W - ex) / 2), by, 1, 0, GOUT, useA);
   g += node(W - sx, by, 'home', 'var(--use)', act(useA), 'Consumo', useUnk ? '?' : `${useEst ? '≈' : ''}${f(useA * V, 0)}${un('W')}`, useUnk ? 'sin medir aún' : `${f(useA, 1)} A${useEst ? ' · aprox.' : ''}`);
   g += `<circle cx="${cx}" cy="${by}" r="8" fill="var(--bg)" stroke="var(--ink2)" stroke-width="2"/>`;
   // baterías abajo, con el dibujo lleno según la carga
-  const list = bats.length ? bats : (b ? [Object.assign({ name: 'Batería' }, b)] : []), nb = Math.max(1, list.length), bg = Math.min(Math.max(190, 160 * fl, lite ? 0 : 128 * fa), (W - 170) / nb);
+  const list = bats.length ? bats : (b ? [Object.assign({ name: 'Batería' }, b)] : []), nb = Math.max(1, list.length), bg = Math.min(Math.max(190, 160 * fl, lite ? 0 : fs > 1.6 ? 70 * fa : 128 * fa), (W - 170) / nb);
   list.forEach((x, i) => { const bx = cx + (i - (nb - 1) / 2) * bg, a = x.a || 0, o = !fresh(x.time), col = a >= 0 ? GIN : GOUT, sc = socColor(x.soc, o);
     const yb = Math.round(byy - ly - 14 * fl - 2);
     g += line(`M${cx},${by + 8} L${cx},${by + 30} Q${cx},${by + 44} ${bx},${by + 48} L${bx},${yb}`, col, a, a < 0);
     g += arw(bx, Math.round((by + 48 + yb) / 2), 0, a < 0 ? -1 : 1, col, a);
     const lvl = `<rect x="5.6" y="11.4" width="${(16.8 * Math.max(0, Math.min(100, x.soc || 0)) / 100).toFixed(1)}" height="9.2" rx="1.4" fill="${sc}" stroke="none"/>`;
-    g += node(bx, byy, 'bat', sc, !o, x.name || 'Batería', `${x.soc != null ? x.soc : '–'}${un('%')}`, `${a > 0 ? '+' : ''}${f(a, 1)} A · ${f(x.v, 1)} V`, '<rect x="3.5" y="9.5" width="21" height="13" rx="3"/><path d="M27.5 13.5 v5"/>' + lvl); });
+    g += node(bx, byy, 'bat', sc, !o, x.name || 'Batería', `${x.soc != null ? x.soc : '–'}${un('%')}`, `${a > 0 ? '+' : ''}${f(a, 1)} A${fs > 1.6 ? '' : ' · ' + f(x.v, 1) + ' V'}`, '<rect x="3.5" y="9.5" width="21" height="13" rx="3"/><path d="M27.5 13.5 v5"/>' + lvl); });
   if (!list.length) g += node(cx, byy, 'bat', 'var(--ink2)', false, 'Batería', '–', esc(st.bmsState || 'sin datos'), '<rect x="3.5" y="9.5" width="21" height="13" rx="3"/><path d="M27.5 13.5 v5"/>');
   return `<svg viewBox="0 0 ${W} ${H}" style="--ft:${fs};--fl:${fl.toFixed(3)};--fa:${fa.toFixed(3)}">${g}</svg>`;
 }
@@ -1392,7 +1392,7 @@ document.addEventListener('click', () => { if (tab === 8 && conCfg.full && fsOk(
 // autoajuste: en tablet o pantalla apaisada, la consola se escala para caber entera sin desplazarse
 // consola de pared: tablet en horizontal con «Ajustar a la pantalla»
 // tamaño de letra de cada panel (multiplica el general): conCfg.sz = { flow: 1.2, clima: 1, … }
-const SZ = [0.8, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2];
+const SZ = [0.8, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.5, 3];
 const szOf = k => (conCfg.sz && conCfg.sz[k]) || 1;
 function szStep(k, d) { const c = szOf(k); let i = SZ.findIndex(x => x >= c - 0.001); if (i < 0) i = SZ.length - 1; i = Math.max(0, Math.min(SZ.length - 1, i + d));
   conCfg.sz = Object.assign({}, conCfg.sz, { [k]: SZ[i] }); conSave(); render(); }
