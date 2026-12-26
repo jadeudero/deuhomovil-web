@@ -123,6 +123,7 @@ body.con.arena .pc{box-shadow:0 8px 24px rgba(80,60,30,.08)}
 .ctop .clk{font-size:calc(clamp(40px,6vw,72px)*var(--fs,1));font-weight:200;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:.95}
 .ctop .dt{color:var(--ink2);font-size:calc(15px*var(--fs,1));flex:1;letter-spacing:.02em}
 .ctop .dt small{display:block;font-size:.85em;opacity:.9;margin-top:2px}
+.sbars{display:inline-flex;align-items:flex-end;gap:2px;height:.85em;vertical-align:baseline}.sbars i{display:block;width:3px;background:currentColor;opacity:.25;border-radius:1px}.sbars i.on{opacity:1}
 #cfitbox{overflow:hidden}#cfit{transform-origin:0 0}
 body.con.fit main{padding-bottom:0}
 .ctop button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;min-width:48px;min-height:48px;font-size:19px}
@@ -186,7 +187,7 @@ body.con main .sub{font-size:calc(13px*var(--fs,1))}
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 51;
+const WEBV = 52;
 // Dentro de la app Android (Consola): la página va en la app y habla con el servidor del propio aparato, sin internet.
 const LOCAL = !!window.DeuhoLocal;
 (async () => { if (LOCAL) return; try {
@@ -456,9 +457,10 @@ function summary() {
   else if (!isAdmin()) h += `<div class="sub" style="padding:0 6px 12px">👤 Código de usuario: puedes ver todo y encender o apagar relés.</div>`;
   if (st.sensors && st.sensors.length) h += `<div class="card"><h2>🌡️ Clima</h2>${st.sensors.map(x => `<div class="row"><span>${esc(x.name)}</span><b>${x.temp != null ? f(x.temp) + ' °C' : '–'}${x.hum != null ? ' · ' + f(x.hum, 0) + '%' : ''}</b></div>`).join('')}</div>`;
   h += `<div class="card"><h2>🔌 Relés</h2>${(st.relays || []).length ? st.relays.map(d => { const on = d.names.filter((_, i) => d.states[i] && chOk(d, i)); const unk = d.names.filter((_, i) => !chOk(d, i)).length; return `<div class="row"><span><span style="color:${d.online ? 'var(--good)' : 'var(--bad)'}">●</span> ${esc(d.name)}</span><span class="sub">${unk === d.names.length ? '<span class="warn">estado sin confirmar</span>' : (on.length ? 'ON: ' + on.map(esc).join(', ') : 'todo apagado') + (unk ? ` <span class="warn">(${unk} sin confirmar)</span>` : '')}</span></div>`; }).join('') : `<div class="sub">${esc(st.relayError || 'Sin relés')}</div>`}</div>`;
+  { const p = pDevParts(); if (p && p.length) h += `<div class="card"><h2>📱 Tablet (servidor)</h2><div class="sub" style="font-size:15px;line-height:1.7">${p.join(' &nbsp;·&nbsp; ')}</div></div>`; }
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
   if (isAdmin()) h += `<button class="btn" id="toadm" style="width:100%;margin-bottom:8px">⚙ Ajustes del servidor (tablet)</button><button class="btn alt" id="diag" style="width:100%;margin-bottom:8px">🩺 Diagnóstico del servidor</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.51${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.52${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
   return h;
 }
 
@@ -657,7 +659,7 @@ function newRule(type) {
 
 function setup() {
   $('#main').innerHTML = `<div class="card"><h2>Conectar con la autocaravana</h2>
-    <p class="sub"><b>Lo más fácil:</b> en el Samsung, Deuhomovil → Ajustes → Acceso remoto → «Mostrar QR», y escanéalo con la cámara del iPhone.</p>
+    <p class="sub"><b>Lo más fácil:</b> en la tablet, Deuhomovil → Ajustes → Acceso remoto → «Mostrar QR», y escanéalo con la cámara del iPhone.</p>
     <p class="sub">O pega aquí el código: Ajustes → Acceso remoto → «Copiar código "solo ver"» (para consultar) o «Copiar código "control total"» (para manejarlo todo). Envíatelo solo a ti y pégalo aquí.</p>
     <textarea id="code" rows="4" placeholder="DEUHO:…"></textarea>
     <button class="btn" id="go" style="width:100%">Conectar</button>
@@ -699,7 +701,7 @@ function bind() {
   document.querySelectorAll('[data-new]').forEach(el => el.onclick = () => {
     if (el.dataset.new === 'heat') {
       const t = (st.sources || []).filter(x => x.id.startsWith('temp'));
-      if (!t.length) return toast('Añade antes un sensor de temperatura en el Samsung (Ajustes)');
+      if (!t.length) return toast('Añade antes un sensor de temperatura en la tablet (Ajustes)');
       const r = newRule('threshold'); Object.assign(r, { name: 'Calefacción', source: t[0].id, belowValue: 19, belowAction: 'on', aboveValue: 21, aboveAction: 'off', noData: 'off' });
       for (const d of st.relays || []) { const i = d.names.findIndex(n => /calef|truma/i.test(n)); if (i >= 0) { r.deviceId = d.id; r.deviceName = d.name; r.outlet = d.single ? -1 : i; break; } }
       editing = r;
@@ -1070,7 +1072,7 @@ function bindManuals() {
 // ---------- registro de movimientos (relés y carga/descarga de baterías) ----------
 let logF = '', logDays = 7, logData = null, logBusy = '';
 const logBtn = (f, t) => `<button class="btn alt" data-log="${esc(f)}" style="width:100%;margin-top:8px">📜 ${esc(t)}</button>`;
-const SRC = { app: '👆 Manual (Samsung)', iphone: '📱 Manual (remoto)', rule: '⚙ Regla', schedule: '🕒 Horario', fix: '🛠 Corrección de regla', test: '🧪 Prueba', external: '🔘 Cambio externo', bms: '🔋 El propio BMS', system: '📡 Conexión' };
+const SRC = { app: '👆 Manual (tablet)', iphone: '📱 Manual (remoto)', rule: '⚙ Regla', schedule: '🕒 Horario', fix: '🛠 Corrección de regla', test: '🧪 Prueba', external: '🔘 Cambio externo', bms: '🔋 El propio BMS', system: '📡 Conexión' };
 const EVL = { on: 'ENCENDIDO', off: 'APAGADO', offline: 'SIN CONEXIÓN', online: 'VUELVE A RESPONDER' };
 function myName(ask) {
   if (LOCAL) return 'Consola de la tablet';
@@ -1099,7 +1101,7 @@ function logPage() {
     <div class="fld"><select id="lf">${opts(logFilters(), logF)}</select></div>
     <div class="fld"><select id="ld">${opts([[1, 'Último día'], [7, 'Últimos 7 días'], [30, 'Últimos 30 días'], [180, 'Últimos 6 meses']], logDays)}</select></div>
     <div id="llist"></div></div>
-    <div class="sub" style="padding:0 6px 12px">👆 Samsung · 📱 remoto (con el nombre del dispositivo) · ⚙ regla por valor · 🕒 horario · 🛠 una regla corrige un canal que estaba mal · 🔘 cambio desde fuera (botón del relé, app eWeLink, corte de luz) · 🔋 decisión del propio BMS · 📡 conexión del relé. Se guardan 6 meses en el móvil de la autocaravana.
+    <div class="sub" style="padding:0 6px 12px">👆 tablet · 📱 remoto (con el nombre del dispositivo) · ⚙ regla por valor · 🕒 horario · 🛠 una regla corrige un canal que estaba mal · 🔘 cambio desde fuera (botón del relé, app eWeLink, corte de luz) · 🔋 decisión del propio BMS · 📡 conexión del relé. Se guardan 6 meses en el móvil de la autocaravana.
     <br>Este dispositivo se llama: <b>${esc(myName(false) || 'sin nombre')}</b> <a href="#" id="lname">cambiar</a></div>`;
 }
 function renderLogList() {
@@ -1245,7 +1247,7 @@ function wFlow() {
 }
 function wClima() {
   const sens = st.sensors || [];
-  if (!sens.length) return `<div class="pc"><h3>Temperatura</h3><div class="sub">No hay sensores. Añádelos en el Samsung: Ajustes → Sensores. Si el nombre lleva «exterior» o «fuera», sale como temperatura de fuera.</div></div>`;
+  if (!sens.length) return `<div class="pc"><h3>Temperatura</h3><div class="sub">No hay sensores. Añádelos en la tablet: Ajustes → Sensores. Si el nombre lleva «exterior» o «fuera», sale como temperatura de fuera.</div></div>`;
   const ord = sens.slice().sort((x, y) => isOut(x.name) - isOut(y.name));
   return `<div class="pc"><h3>Temperatura y humedad</h3><div class="pclim">${ord.map(x => { const old = !x.time || Date.now() - x.time > 900000, out = isOut(x.name);
     const t = x.temp != null ? f(x.temp).split(',') : null;
@@ -1297,7 +1299,7 @@ function conEditor() {
   const th = conCfg.theme || 'crema', tb = (k, t) => `<button class="btn ${th === k ? '' : 'alt'}" data-cth="${k}">${t}</button>`;
   const fz = conCfg.fs || 1, fb = (v, t) => `<button class="btn ${fz === v ? '' : 'alt'}" data-cfs="${v}">${t}</button>`;
   h += `<div class="sub" style="margin:14px 0 6px">Tamaño de letra</div><div class="seg">${fb(1, 'Normal')}${fb(1.2, 'Grande')}${fb(1.4, 'Muy grande')}${fb(1.6, 'Enorme')}</div>`;
-  h += `<div class="sub" style="margin:14px 0 6px">Cargador DC-DC del alternador: <b style="color:var(--ink)">${altCur() ? altCur() + ' A' : 'no indicado'}</b></div><div class="sub">Se cambia en el Samsung: Ajustes → Funcionamiento. Sirve para calcular el consumo al circular (0 = usar el último consumo medido parado).</div>`;
+  h += `<div class="sub" style="margin:14px 0 6px">Cargador DC-DC del alternador: <b style="color:var(--ink)">${altCur() ? altCur() + ' A' : 'no indicado'}</b></div><div class="sub">Se cambia en la tablet (Ajustes → Funcionamiento) o, con código de administrador, en ⚙ Ajustes del servidor. Sirve para calcular el consumo al circular (0 = usar el último consumo medido parado).</div>`;
   const ft = conCfg.fit !== false;
   h += `<div class="sub" style="margin:14px 0 6px">Ajustar a la pantalla (tablet en horizontal)</div><div class="seg"><button class="btn ${ft ? '' : 'alt'}" data-cfit="1">Sí, que quepa todo</button><button class="btn ${ft ? 'alt' : ''}" data-cfit="0">No, desplazar</button></div>`;
   h += `<div class="sub" style="margin:14px 0 6px">Estilo</div><div class="seg">${tb('crema', 'Madera clara')}${tb('choco', 'Madera oscura')}</div><div class="seg">${tb('grafito', 'Grafito')}${tb('arena', 'Arena')}</div><div class="sub">De noche (o con 🌙) se pone oscuro y más tenue: «Madera oscura» si usas madera, «Grafito» si no.</div>`;
@@ -1305,7 +1307,7 @@ function conEditor() {
 }
 function consolePage() {
   const av = LOCAL ? DeuhoLocal.version() : (st && st.appV) || '';
-  let h = `<div class="ctop"><div class="clk" id="pclock">${pClock()}</div><div class="dt">${pDate()}<small id="pconn">${pConn()}</small>${av ? `<small id="pver" style="${LOCAL ? 'text-decoration:underline;cursor:pointer' : ''}">Deuhomovil ${esc(av)}${LOCAL ? ' · buscar actualización' : ''}</small>` : ''}</div>
+  let h = `<div class="ctop"><div class="clk" id="pclock">${pClock()}</div><div class="dt">${pDate()}<small id="pconn">${pConn()}</small>${pDev()}${av ? `<small id="pver" style="${LOCAL ? 'text-decoration:underline;cursor:pointer' : ''}">Deuhomovil ${esc(av)}${LOCAL ? ' · buscar actualización' : ''}</small>` : ''}</div>
     ${fsOk() ? `<button id="pfull" title="Pantalla completa">${document.fullscreenElement ? '🗗' : '⛶'}</button>` : ''}<button id="pnight" title="Modo noche">${conNightPref === 'on' ? '🌙' : conNightPref === 'off' ? '☀️' : '🌗'}</button><button id="cedit" title="Personalizar">⚙</button>${LOCAL ? '<button id="papp" style="font-size:15px;padding:0 14px">Ajustes</button><button id="pexit" title="Salir de la consola">✕</button>' : ''}</div>`;
   if (conEdit) return h + conEditor();
   h = '<div id="cfitbox"><div id="cfit">' + h;
@@ -1313,6 +1315,20 @@ function consolePage() {
   if (!ws.length) return h + `<div class="pc"><div class="sub">La consola está vacía: pulsa ⚙ para elegir qué mostrar.</div></div></div></div>`;
   return h + `<div class="cgrid ${ws.length > 1 ? 'two' : ''}"><div class="ccol">${ws[0]}</div>${ws.length > 1 ? `<div class="ccol">${ws.slice(1).join('')}</div>` : ''}</div></div></div>`;
 }
+// batería, cobertura y punto de acceso de la tablet (lo que ella muestra arriba a la derecha)
+function sigBars(n) { return `<span class="sbars" title="${n}/4">${[1, 2, 3, 4].map(i => `<i style="height:${i * 25}%" class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`; }
+function pDevParts() {
+  const d = st && st.dev; if (!d) return null;
+  const p = [];
+  if (d.bat != null) p.push(`<span style="color:${d.bat <= 20 && !d.chg ? 'var(--bad)' : 'inherit'}">🔋 ${d.bat}%${d.chg ? ' ⚡' : ''}</span>`);
+  if (d.sim) p.push(`<span class="warn">📵 ${esc(d.sim)}</span>`);
+  else if (d.sig != null) p.push(`<span>${sigBars(d.sig)} ${esc(d.gen || '')}${d.op ? ' ' + esc(d.op) : ''}</span>`);
+  if (d.ap) p.push('<span>📡 Compartiendo</span>');
+  if (d.net === 'no' || d.inet === false) p.push('<span class="warn">⚠ Sin internet</span>');
+  else if (d.net === 'wifi') p.push('<span>📶 Wifi</span>');
+  return p;
+}
+function pDev() { const p = pDevParts(); return p && p.length ? `<small id="pdev" class="pdev">Tablet: ${p.join(' · ')}</small>` : ''; }
 // estado de conexión junto a la hora (la cabecera azul no se ve en la consola)
 function pConn() { return online === false ? '<span class="warn">● Autocaravana desconectada</span>' : !st ? '● Conectando…' : `<span style="color:var(--good)">●</span> En línea · ${esc(ago(st.t))}`; }
 // pantalla completa (sin barra del navegador)
