@@ -114,6 +114,10 @@ body.con main{max-width:1400px;padding-top:calc(env(safe-area-inset-top) + 8px);
 body.con.night main{filter:brightness(.62) saturate(.8)}
 body.con .toast{background:rgba(20,26,34,.92)}
 .cgrid{display:grid;gap:14px;grid-template-columns:1fr}
+.szbar{position:absolute;top:10px;right:12px;z-index:3;display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--warn);border-radius:14px;padding:4px}
+.szbar button{border:0;background:var(--line);color:var(--ink);border-radius:10px;min-width:58px;min-height:46px;font:700 20px inherit}.szbar b{min-width:62px;text-align:center;font-size:17px}
+.pc[data-szk]{position:relative}
+.szhelp{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap;background:color-mix(in srgb,var(--warn) 14%,var(--card));border:1px solid var(--warn);border-radius:16px;padding:10px 14px;margin:0 0 12px;font-size:17px}
 .cbot{margin-top:14px}.cbot .ptiles{grid-template-columns:repeat(auto-fill,minmax(calc(140px*var(--fs,1)),1fr))}
 @media (min-width:900px){.cgrid.two{grid-template-columns:1.2fr 1fr}}
 .ccol{display:flex;flex-direction:column;gap:14px}
@@ -141,9 +145,10 @@ body.con.fit .flow svg{max-height:calc(var(--av,9999px) - var(--fh,200px))}
 .flow .fl.rev{animation-direction:reverse}
 @keyframes fdash{to{stroke-dashoffset:-16}}
 .flow text{fill:var(--ink);font-family:inherit}
-.flow .lb{fill:var(--ink2);font-size:calc(14px*var(--ft,1));letter-spacing:.05em;font-weight:600}
+.flow .lb{fill:var(--ink2);font-size:calc(14px*var(--fl,1));letter-spacing:.05em;font-weight:600}
 .flow .vl{font-size:calc(29px*var(--ft,1));font-weight:400;letter-spacing:-.01em}
-.flow .sb{fill:var(--ink2);font-size:calc(14.5px*var(--ft,1))}
+.flow .sb{fill:var(--ink2);font-size:calc(14.5px*var(--fl,1))}
+.flow h3{font-size:calc(14px*var(--fsb,1))}.flow .ftxt{font-size:calc(18px*var(--fsb,1))}.flow>.sub{font-size:calc(13px*var(--fsb,1))!important}
 .flow .arw{stroke:none}
 .ftxt{display:flex;justify-content:center;gap:10px 24px;flex-wrap:wrap;margin-top:6px;color:var(--ink2);font-size:calc(18px*var(--fs,1))}
 .ftxt b{color:var(--ink);font-weight:500}
@@ -155,7 +160,8 @@ body.con.fit .flow svg{max-height:calc(var(--av,9999px) - var(--fh,200px))}
 .pclim>div{background:color-mix(in srgb,var(--ink) 4%,transparent);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
 .pclim small{display:flex;align-items:center;gap:6px;color:var(--ink2);font-size:calc(16px*var(--fs,1));font-weight:600;letter-spacing:.12em;text-transform:uppercase}
 .pclim small svg{width:20px;height:20px}
-.pclim .t{font-size:calc(clamp(60px,8.5vw,120px)*var(--fs,1));font-weight:200;line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.pclim>div{container-type:inline-size}
+.pclim .t{font-size:calc(clamp(60px,8.5vw,120px)*var(--fs,1));font-size:min(calc(clamp(60px,8.5vw,120px)*var(--fs,1)),50cqw);font-weight:200;line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .pclim .t sup{font-size:.42em;font-weight:300;vertical-align:.95em;margin-left:2px;color:var(--ink2)}
 .hbar{display:flex;align-items:center;gap:8px;font-size:calc(19px*var(--fs,1));color:var(--ink2);margin-top:4px}
 .hbar div{flex:1;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.hbar div i{display:block;height:100%;background:var(--s1);border-radius:2px}
@@ -194,7 +200,7 @@ body.con main .sub{font-size:calc(13px*var(--fs,1))}
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 55;
+const WEBV = 56;
 // Dentro de la app Android (Consola): la página va en la app y habla con el servidor del propio aparato, sin internet.
 const LOCAL = !!window.DeuhoLocal;
 (async () => { if (LOCAL) return; try {
@@ -467,7 +473,7 @@ function summary() {
   { const p = pDevParts(); if (p && p.length) h += `<div class="card"><h2>📱 Tablet (servidor)</h2><div class="sub" style="font-size:15px;line-height:1.7">${p.join(' &nbsp;·&nbsp; ')}</div></div>`; }
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
   if (isAdmin()) h += `<button class="btn" id="toadm" style="width:100%;margin-bottom:8px">⚙ Ajustes del servidor (tablet)</button><button class="btn alt" id="diag" style="width:100%;margin-bottom:8px">🩺 Diagnóstico del servidor</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.55${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.56${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
   return h;
 }
 
@@ -1203,10 +1209,16 @@ function flowSvg() {
   if (b && net > 0.5 && altN > 0 && b.soc < 95 && net <= altN + 1) { extA = altN; useA = Math.max(0, solA + altN - batA); useEst = true; flowNom = true; }
   else if (b && net > 0.5) { const m = useMem(); if (m != null) { useA = m; useEst = true; } else useUnk = true; extA = net + useA; }
   else if (b) { useA = Math.max(0, solA - batA); useLearn(useA); }
-  const big = conFitMode(), fs0 = big ? Math.min(1.8, (conCfg.fs || 1) * 1.7) : conCfg.fs || 1, pcw = (document.querySelector('.flow') || {}).clientWidth || (innerWidth < 900 ? innerWidth - 24 : Math.min(innerWidth, 1400) * .54) - 36;
-  const W = Math.round(Math.max(420, Math.min(big ? Math.max(640, 380 * fs0) : 640, pcw * 1.15))), nr = W < 600, fs = nr ? Math.min(fs0, big ? 1.8 : 1.2) : fs0;
-  const H = Math.round(372 + 142 * fs), cx = Math.round(W / 2), R0 = 36, by = Math.round(240 + (fs - 1) * 40), act = a => Math.abs(a) > 0.3;
-  const vy = R0 + 8 + 26 * fs, sy = vy + 8 + 14 * fs, ly = R0 + 12 + 8 * fs, byy = by + 112 + Math.round(62 * fs), un = v => `<tspan style="font-size:${(15 * fs).toFixed(1)}px" fill="var(--ink2)"> ${v}</tspan>`;
+  const big = conFitMode(), lite = !!conCfg.flowLite, fk = (conCfg.fs || 1) * szOf('flow');
+  const fs0 = big ? Math.min(3, fk * 1.7) : Math.min(2.2, fk), pcw = (document.querySelector('.flow') || {}).clientWidth || (innerWidth < 900 ? innerWidth - 24 : Math.min(innerWidth, 1400) * .54) - 36;
+  const W = Math.round(Math.max(420, Math.min(Math.max(640, 300 * fs0), big ? 9999 : pcw * 1.15))), nr = W < 600, fs = nr ? Math.min(fs0, 1.4) : fs0;
+  // medidas verticales a partir del tamaño de letra, para que nada se monte al agrandar
+  const R0 = 36, cx = Math.round(W / 2), act = a => Math.abs(a) > 0.3;
+  // los números crecen con fs; los nombres y líneas pequeñas, a la mitad (fl), para no ensanchar el dibujo
+  const fl = 1 + (fs - 1) * 0.5;
+  const vy = R0 + 8 + 26 * fs, sy = vy + (lite ? 0 : 8 + 14 * fl), ly = R0 + 12 + 8 * fl, dsc = lite ? 7 * fs : 4 * fl;
+  const py = Math.round(ly + 14 * fl + 4), by = Math.round(py + sy + dsc + 11 * fl + 10 + ly);
+  const byy = Math.round(by + Math.max(sy + dsc, 50) + 11 * fl + 10 + ly), H = Math.round(byy + sy + dsc + 6), un = v => `<tspan style="font-size:${(15 * fs).toFixed(1)}px" fill="var(--ink2)"> ${v}</tspan>`;
   const GIN = 'var(--good)', GOUT = 'var(--bad)';
   // flecha (triángulo) en el punto x,y apuntando hacia dx,dy
   const arw = (x, y, dx, dy, col, a) => act(a) ? `<path class="arw" d="M${dx * 11},${dy * 11} L${-dx * 7 - dy * 9},${-dy * 7 + dx * 9} L${-dx * 7 + dy * 9},${-dy * 7 - dx * 9} Z" transform="translate(${x},${y})" fill="${col}" filter="url(#glw)"/>` : '';
@@ -1217,14 +1229,14 @@ function flowSvg() {
     <circle cx="${x}" cy="${y}" r="${R0}" fill="${on ? col : 'none'}" fill-opacity=".12" stroke="${on ? col : 'var(--line)'}" stroke-width="2" ${on ? 'filter="url(#glw)"' : ''}/>
     <g transform="translate(${x - 20},${y - 20}) scale(1.25)" fill="none" stroke="${on ? col : 'var(--ink2)'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[ic] || ''}${extra}</g>
     <text class="vl" x="${x}" y="${y + vy}" text-anchor="middle" style="fill:${on ? col : 'var(--ink)'}">${vl}</text>
-    ${sb ? `<text class="sb" x="${x}" y="${y + sy}" text-anchor="middle">${sb}</text>` : ''}`;
+    ${sb && !lite ? `<text class="sb" x="${x}" y="${y + sy}" text-anchor="middle">${sb}</text>` : ''}`;
   let g = `<defs><filter id="glw" filterUnits="userSpaceOnUse" x="-60" y="-60" width="${W + 120}" height="${H + 120}"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
   // placas arriba
-  const ns = Math.max(1, sols.length), gap = Math.min(170 * fs, (W - 110) / ns), py = 66;
+  const ns = Math.max(1, sols.length), gap = Math.min(Math.max(170, 160 * fl), (W - 110) / ns);
   sols.forEach((x, i) => { const px = cx + (i - (ns - 1) / 2) * gap, a = fresh(x.time) ? x.a || 0 : 0, w = fresh(x.time) ? x.w : null;
     const y0 = Math.round(py + sy + 10);
     g += line(`M${px},${y0} L${px},${by - 50} C${px},${by - 18} ${cx},${by - 36} ${cx},${by - 9}`, GIN, a);
-    g += arw(px, Math.round((y0 + by - 50) / 2), 0, 1, GIN, a);
+    g += arw(px, Math.round(y0 + (by - 50 - y0) * 0.3), 0, 1, GIN, a);
     g += node(px, py, 'sun', 'var(--sol)', act(a), x.name || 'Placas', w != null ? `${w}${un('W')}` : '–', `${f(a, 1)} A`); });
   if (!sols.length) g += node(cx, py, 'sun', 'var(--sol)', false, 'Placas', '–', 'sin regulador');
   // alternador / 230 V a la izquierda, consumo a la derecha
@@ -1235,15 +1247,15 @@ function flowSvg() {
   g += node(W - sx, by, 'home', 'var(--use)', act(useA), 'Consumo', useUnk ? '?' : `${useEst ? '≈' : ''}${f(useA * V, 0)}${un('W')}`, useUnk ? 'sin medir aún' : `${f(useA, 1)} A${useEst ? ' · aprox.' : ''}`);
   g += `<circle cx="${cx}" cy="${by}" r="8" fill="var(--bg)" stroke="var(--ink2)" stroke-width="2"/>`;
   // baterías abajo, con el dibujo lleno según la carga
-  const list = bats.length ? bats : (b ? [Object.assign({ name: 'Batería' }, b)] : []), nb = Math.max(1, list.length), bg = Math.min(190 * fs, (W - 170) / nb);
+  const list = bats.length ? bats : (b ? [Object.assign({ name: 'Batería' }, b)] : []), nb = Math.max(1, list.length), bg = Math.min(Math.max(190, 160 * fl), (W - 170) / nb);
   list.forEach((x, i) => { const bx = cx + (i - (nb - 1) / 2) * bg, a = x.a || 0, o = !fresh(x.time), col = a >= 0 ? GIN : GOUT, sc = socColor(x.soc, o);
-    const yb = Math.round(byy - ly - 14 * fs - 2);
+    const yb = Math.round(byy - ly - 14 * fl - 2);
     g += line(`M${cx},${by + 8} L${cx},${by + 30} Q${cx},${by + 44} ${bx},${by + 48} L${bx},${yb}`, col, a, a < 0);
     g += arw(bx, Math.round((by + 48 + yb) / 2), 0, a < 0 ? -1 : 1, col, a);
     const lvl = `<rect x="5.6" y="11.4" width="${(16.8 * Math.max(0, Math.min(100, x.soc || 0)) / 100).toFixed(1)}" height="9.2" rx="1.4" fill="${sc}" stroke="none"/>`;
     g += node(bx, byy, 'bat', sc, !o, x.name || 'Batería', `${x.soc != null ? x.soc : '–'}${un('%')}`, `${a > 0 ? '+' : ''}${f(a, 1)} A · ${f(x.v, 1)} V`, '<rect x="3.5" y="9.5" width="21" height="13" rx="3"/><path d="M27.5 13.5 v5"/>' + lvl); });
   if (!list.length) g += node(cx, byy, 'bat', 'var(--ink2)', false, 'Batería', '–', esc(st.bmsState || 'sin datos'), '<rect x="3.5" y="9.5" width="21" height="13" rx="3"/><path d="M27.5 13.5 v5"/>');
-  return `<svg viewBox="0 -${Math.round(8 + 10 * (fs - 1))} ${W} ${H + Math.round(8 + 10 * (fs - 1))}" style="--ft:${fs}">${g}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="--ft:${fs};--fl:${fl.toFixed(3)}">${g}</svg>`;
 }
 // memoria del consumo medido sin alternador (media suave; vale durante 12 h)
 let flowExt = false, flowNom = false;
@@ -1320,7 +1332,7 @@ function wAvisos() {
 }
 const WF = { flow: wFlow, clima: wClima, reles: wReles, bat: wBat, solar: wSolar, avisos: wAvisos };
 function conEditor() {
-  const row = (k, on, i, n) => `<div class="cfgl"><label><input type="checkbox" data-cw="${k}" ${on ? 'checked' : ''}> ${CW[k]}</label>${on ? `<button data-cu="${i}" ${i === 0 ? 'disabled' : ''}>▲</button><button data-cd="${i}" ${i === n - 1 ? 'disabled' : ''}>▼</button>` : ''}</div>`;
+  const row = (k, on, i, n) => `<div class="cfgl"><label><input type="checkbox" data-cw="${k}" ${on ? 'checked' : ''}> ${CW[k]}</label>${on ? `<span class="sub" style="white-space:nowrap">letra ${Math.round(szOf(k) * 100)} %</span>` : ''}${on ? `<button data-cu="${i}" ${i === 0 ? 'disabled' : ''}>▲</button><button data-cd="${i}" ${i === n - 1 ? 'disabled' : ''}>▼</button>` : ''}</div>`;
   let h = `<div class="pc"><h3>Personalizar la consola</h3><div class="sub" style="margin-bottom:6px">Marca lo que quieres ver y ordénalo. En una tablet en horizontal, el primero ocupa la mitad izquierda y el resto la derecha. Se guarda en este aparato.</div>
     ${conCfg.order.map((k, i) => row(k, true, i, conCfg.order.length)).join('')}${conCfg.off.map(k => row(k, false)).join('')}`;
   const rel = st.relays || [];
@@ -1329,7 +1341,10 @@ function conEditor() {
     return `<div style="margin:10px 0"><label style="display:flex;align-items:center;gap:8px;font-weight:600"><input type="checkbox" data-cr="${esc(d.id)}" ${all ? 'checked' : ''} ${!all && some ? 'data-mixed="1"' : ''}> ${esc(d.name)}</label><div class="chk" style="margin:6px 0 0 26px">${d.names.map((n, i) => `<label><input type="checkbox" data-cc="${esc(chKey(d, i))}" ${sel(d, i) ? 'checked' : ''}> ${esc(n)}</label>`).join('')}</div></div>`; }).join('')}</div>`;
   const th = conCfg.theme || 'crema', tb = (k, t) => `<button class="btn ${th === k ? '' : 'alt'}" data-cth="${k}">${t}</button>`;
   const fz = conCfg.fs || 1, fb = (v, t) => `<button class="btn ${fz === v ? '' : 'alt'}" data-cfs="${v}">${t}</button>`;
-  h += `<div class="sub" style="margin:14px 0 6px">Tamaño de letra</div><div class="seg">${fb(1, 'Normal')}${fb(1.2, 'Grande')}${fb(1.4, 'Muy grande')}${fb(1.6, 'Enorme')}</div>`;
+  h += `<button class="btn" id="szgo" style="width:100%;margin-top:14px">🔠 Ajustar el tamaño de cada panel (viendo la consola)</button>`;
+  h += `<div class="sub" style="margin:14px 0 6px">Tamaño de letra general (todo a la vez, también la hora)</div><div class="seg">${fb(1, 'Normal')}${fb(1.2, 'Grande')}${fb(1.4, 'Muy grande')}${fb(1.6, 'Enorme')}</div>`;
+  const fl = !!conCfg.flowLite;
+  h += `<div class="sub" style="margin:14px 0 6px">Diagrama de energía</div><div class="seg"><button class="btn ${fl ? 'alt' : ''}" data-cfl="0">Con amperios y voltios</button><button class="btn ${fl ? '' : 'alt'}" data-cfl="1">Solo los números grandes</button></div><div class="sub">«Solo los números grandes» quita las líneas pequeñas y deja más sitio para que los vatios y el % se vean mayores.</div>`;
   h += `<div class="sub" style="margin:14px 0 6px">Cargador DC-DC del alternador: <b style="color:var(--ink)">${altCur() ? altCur() + ' A' : 'no indicado'}</b></div><div class="sub">Se cambia en la tablet (Ajustes → Funcionamiento) o, con código de administrador, en ⚙ Ajustes del servidor. Sirve para calcular el consumo al circular (0 = usar el último consumo medido parado).</div>`;
   const rb = conCfg.relBottom === true;
   h += `<div class="sub" style="margin:14px 0 6px">Relés</div><div class="seg"><button class="btn ${rb ? 'alt' : ''}" data-crb="0">Abajo a la derecha</button><button class="btn ${rb ? '' : 'alt'}" data-crb="1">Abajo, a todo el ancho</button></div>`;
@@ -1343,10 +1358,11 @@ function consolePage() {
   let h = `<div class="ctop"><div class="clk" id="pclock">${pClock()}</div><div class="dt">${pDate()}<small id="pconn">${pConn()}</small>${pDev()}${av ? `<small id="pver" style="${LOCAL ? 'text-decoration:underline;cursor:pointer' : ''}">Deuhomovil ${esc(av)}${LOCAL ? ' · buscar actualización' : ''}</small>` : ''}</div>
     ${fsOk() ? `<button id="pfull" title="Pantalla completa">${document.fullscreenElement ? '🗗' : '⛶'}</button>` : ''}${pAvBtn()}<button id="pnight" title="Modo noche">${conNightPref === 'on' ? '🌙' : conNightPref === 'off' ? '☀️' : '🌗'}</button><button id="cedit" title="Personalizar">⚙</button>${LOCAL ? '<button id="papp" style="font-size:15px;padding:0 14px">Ajustes</button><button id="pexit" title="Salir de la consola">✕</button>' : ''}</div>`;
   if (conEdit) return h + conEditor();
+  if (conSize) h += `<div class="szhelp"><span>Toca <b>A+</b> o <b>A−</b> en cada panel hasta que se lea bien desde donde miras.</span><button class="btn" id="szok" style="min-width:120px">Listo</button></div>`;
   h = '<div id="cfitbox"><div id="cfit">' + h;
   const bot = conCfg.relBottom === true && conCfg.order.includes('reles');
-  const ws = conCfg.order.filter(k => !(bot && k === 'reles')).map(k => WF[k] ? WF[k]() : '');
-  const tail = bot ? `<div class="cbot">${wReles()}</div>` : '';
+  const ws = conCfg.order.filter(k => !(bot && k === 'reles')).map(k => WF[k] ? szWrap(k, WF[k]()) : '');
+  const tail = bot ? `<div class="cbot">${szWrap('reles', wReles())}</div>` : '';
   if (!ws.length && !tail) return h + `<div class="pc"><div class="sub">La consola está vacía: pulsa ⚙ para elegir qué mostrar.</div></div></div></div>`;
   return h + (ws.length ? `<div class="cgrid ${ws.length > 1 ? 'two' : ''}"><div class="ccol">${ws[0]}</div>${ws.length > 1 ? `<div class="ccol">${ws.slice(1).join('')}</div>` : ''}</div>` : '') + tail + `</div></div>`;
 }
@@ -1374,6 +1390,19 @@ document.addEventListener('fullscreenchange', () => { const b = $('#pfull'); if 
 document.addEventListener('click', () => { if (tab === 8 && conCfg.full && fsOk() && !document.fullscreenElement) goFull(true); }, true);
 // autoajuste: en tablet o pantalla apaisada, la consola se escala para caber entera sin desplazarse
 // consola de pared: tablet en horizontal con «Ajustar a la pantalla»
+// tamaño de letra de cada panel (multiplica el general): conCfg.sz = { flow: 1.2, clima: 1, … }
+const SZ = [0.8, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2];
+const szOf = k => (conCfg.sz && conCfg.sz[k]) || 1;
+function szStep(k, d) { const c = szOf(k); let i = SZ.findIndex(x => x >= c - 0.001); if (i < 0) i = SZ.length - 1; i = Math.max(0, Math.min(SZ.length - 1, i + d));
+  conCfg.sz = Object.assign({}, conCfg.sz, { [k]: SZ[i] }); conSave(); render(); }
+// pone el tamaño del panel en su tarjeta (y, en modo tamaños, los botones A− A+)
+function szWrap(k, html) {
+  const v = (conCfg.fs || 1) * szOf(k);
+  let out = html.replace('<div class="pc', `<div data-szk="${k}" style="--fs:${v.toFixed(3)};--fsb:${conCfg.fs || 1}" class="pc`);
+  if (conSize) out = out.replace(/(<div data-szk="[^"]+"[^>]*>)/, `$1<div class="szbar"><button data-szd="${k}" data-szv="-1">A−</button><b>${Math.round(szOf(k) * 100)} %</b><button data-szd="${k}" data-szv="1">A+</button></div>`);
+  return out;
+}
+let conSize = false;
 function conFitMode() { return conCfg.fit !== false && innerWidth > innerHeight && innerWidth >= 700 && innerHeight >= 500; }
 function fitConsole() {
   const box = $('#cfitbox'), el = $('#cfit');
@@ -1418,6 +1447,10 @@ function bindConsole() {
   document.querySelectorAll('[data-cfit]').forEach(el => el.onclick = () => { conCfg.fit = el.dataset.cfit === '1'; conSave(); render(); });
   requestAnimationFrame(fitConsole);
   const ce = $('#cedit'); if (ce) ce.onclick = () => { conEdit = !conEdit; render(); };
+  document.querySelectorAll('[data-cfl]').forEach(el => el.onclick = () => { conCfg.flowLite = el.dataset.cfl === '1'; conSave(); render(); });
+  const sg = $('#szgo'); if (sg) sg.onclick = () => { conEdit = false; conSize = true; render(); scrollTo(0, 0); };
+  const so = $('#szok'); if (so) so.onclick = () => { conSize = false; render(); };
+  document.querySelectorAll('[data-szd]').forEach(el => el.onclick = e => { e.stopPropagation(); szStep(el.dataset.szd, +el.dataset.szv); });
   document.querySelectorAll('[data-cfs]').forEach(el => el.onclick = () => { conCfg.fs = +el.dataset.cfs; conSave(); nav(); render(); });
   document.querySelectorAll('[data-cth]').forEach(el => el.onclick = () => { conCfg.theme = el.dataset.cth; conSave(); nav(); render(); });
   const cd = $('#cdone'); if (cd) cd.onclick = () => { conEdit = false; render(); scrollTo(0, 0); };
