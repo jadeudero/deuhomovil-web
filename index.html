@@ -200,7 +200,7 @@ body.con main .sub{font-size:calc(13px*var(--fs,1))}
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 61;
+const WEBV = 62;
 // Dentro de la app Android (Consola): la página va en la app y habla con el servidor del propio aparato, sin internet.
 const LOCAL = !!window.DeuhoLocal;
 (async () => { if (LOCAL) return; try {
@@ -473,7 +473,7 @@ function summary() {
   { const p = pDevParts(); if (p && p.length) h += `<div class="card"><h2>📱 Tablet (servidor)</h2><div class="sub" style="font-size:15px;line-height:1.7">${p.join(' &nbsp;·&nbsp; ')}</div></div>`; }
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
   if (isAdmin()) h += `<button class="btn" id="toadm" style="width:100%;margin-bottom:8px">⚙ Ajustes del servidor (tablet)</button><button class="btn alt" id="diag" style="width:100%;margin-bottom:8px">🩺 Diagnóstico del servidor</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.61${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.62${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
   return h;
 }
 
@@ -1212,11 +1212,11 @@ function flowSvg() {
   const big = conFitMode(), lite = !!conCfg.flowLite, fk = (conCfg.fs || 1) * szOf('flow');
   const fs0 = big ? Math.min(5, fk * 1.7) : Math.min(2.2, fk), pcw = ((document.querySelector('.flow') || {}).clientWidth - 36) || (innerWidth < 900 ? innerWidth - 24 : Math.min(innerWidth, 1400) * .54) - 36;
   // consola de pared: el dibujo va en píxeles reales (1 unidad = 1 px), como las temperaturas; solo se ensancha lo que haga falta
-  const W = big ? Math.round(Math.max(600, 150 * fs0 * Math.max(szOf('flow.n'), szOf('flow.a') * .8, szOf('flow.l') * .6) + 60)) : Math.round(Math.max(420, Math.min(Math.max(640, 300 * fs0), pcw * 1.15)));
+  const W = big ? Math.round(Math.max(600, Math.min(innerWidth * .52 - 70, 900), 150 * fs0 * Math.max(szOf('flow.n'), szOf('flow.a') * .8, szOf('flow.l') * .6) + 60)) : Math.round(Math.max(420, Math.min(Math.max(640, 300 * fs0), pcw * 1.15)));
   const nr = !big && W < 600, fsB = nr ? Math.min(fs0, 1.4) : fs0;
   const pN = big ? szOf('flow.n') : 1, pA = big ? szOf('flow.a') : 1, pL = big ? szOf('flow.l') : 1, pI = big ? szOf('flow.i') : 1, fs = fsB * pN;
   // medidas verticales a partir del tamaño de letra, para que nada se monte al agrandar
-  const R0 = Math.round(36 / (1 + (fsB - 1) * 0.4) * pI), ik = R0 / 36, cx = Math.round(W / 2), act = a => Math.abs(a) > 0.3;
+  const R0 = Math.round(36 * (big ? 1 + (fsB - 1) * 0.1 : 1 / (1 + (fsB - 1) * 0.4)) * pI), ik = R0 / 36, cx = Math.round(W / 2), act = a => Math.abs(a) > 0.3;
   // los números crecen con fs; los nombres y líneas pequeñas, a la mitad (fl), para no ensanchar el dibujo
   // los amperios (línea de debajo) crecen casi como los números: fa
   const fl = (1 + (fsB - 1) * 0.45) * pL, fa = (1 + (fsB - 1) * 0.95) * pA;
