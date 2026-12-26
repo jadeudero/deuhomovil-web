@@ -1,7 +1,7 @@
 {
- "code": 52,
- "name": "0.52",
+ "code": 53,
+ "name": "0.53",
  "file": "Deuhomovil.apk",
- "sha256": "7ace456874c09c06c59f02ceaf91d8d49dcb24d27c2eca8f3730e544abf4c565",
- "notes": "Lee el termómetro SwitchBot Indoor/Outdoor."
+ "sha256": "f94700a4ea11bd6f6efb064ae7e6bbd528a03c200cd8d039387734ba6185b5a8",
+ "notes": "Flujo con vatios y amperios más grandes; humedad más grande."
 }
