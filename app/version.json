@@ -1,7 +1,7 @@
 {
- "code": 49,
- "name": "0.49",
+ "code": 50,
+ "name": "0.50",
  "file": "Deuhomovil.apk",
- "sha256": "5bddb414be85d8aef1982bcb80f411fa40ef8921f0ac87ad544ac811d9577a0b",
- "notes": "Consola de pared más legible: números y temperaturas más grandes, relés abajo, avisos en un botón."
+ "sha256": "b545ff017b7ac9fcff2159f01ebd356e411d71d337fce0b9d0e6fa9c025ed075",
+ "notes": "Tamaño de letra para cada panel de la consola y números del flujo más grandes."
 }
