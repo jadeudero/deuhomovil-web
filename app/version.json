@@ -1,7 +1,7 @@
 {
- "code": 48,
- "name": "0.48",
+ "code": 49,
+ "name": "0.49",
  "file": "Deuhomovil.apk",
- "sha256": "5163283e0ce7e04090ac9ca4e78baefc39d0945d27119a075b17d035fb443e83",
- "notes": "Corrección: vuelve el cálculo del alternador anterior."
+ "sha256": "5bddb414be85d8aef1982bcb80f411fa40ef8921f0ac87ad544ac811d9577a0b",
+ "notes": "Consola de pared más legible: números y temperaturas más grandes, relés abajo, avisos en un botón."
 }
