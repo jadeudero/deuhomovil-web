@@ -1,7 +1,7 @@
 {
- "code": 53,
- "name": "0.53",
+ "code": 54,
+ "name": "0.54",
  "file": "Deuhomovil.apk",
- "sha256": "f94700a4ea11bd6f6efb064ae7e6bbd528a03c200cd8d039387734ba6185b5a8",
- "notes": "Flujo con vatios y amperios más grandes; humedad más grande."
+ "sha256": "79d20abd156b2e774b9cf36a06d16545d361927584b8eb94eac4d0386ec4ae47",
+ "notes": "El flujo usa el mismo tamaño real que las temperaturas."
 }
