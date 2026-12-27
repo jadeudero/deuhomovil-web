@@ -202,7 +202,7 @@ body.con main .sub{font-size:calc(13px*var(--fs,1))}
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 64;
+const WEBV = 65;
 // Dentro de la app Android (Consola): la página va en la app y habla con el servidor del propio aparato, sin internet.
 const LOCAL = !!window.DeuhoLocal;
 (async () => { if (LOCAL) return; try {
@@ -279,6 +279,7 @@ function connect() {
       if (!plain) return;      // no es nuestro / clave distinta
       let o; try { o = JSON.parse(plain); } catch (e) { return; }
       if (topic.endsWith('/state')) { if (o.t < lastT) return; lastT = o.t; st = o; st.recv = Date.now(); setConn(); if (!(editing && tab === 5) && !(conEdit && tab === 8) && (tab < 6 || tab === 8)) render(); else setConn(); }
+      else if (o.type === 'tempHist') { thData = o; thDraw(); }
       else if (o.type === 'history') { if (hist && hist.req === o.req) return; hist = o; if (tab === 1 || tab === 2) render(); }
       else if (o.type === 'putAck') { if (upWait[o.up]) upWait[o.up](o); }
       else if (o.type === 'fileErr') { const d = dl[o.req]; if (d && !d.done) { d.done = true; d.reqs.forEach(x => delete dl[x]); d.reject(new Error(o.msg)); } }
@@ -422,7 +423,7 @@ function setConn(txt) {
 async function send(cmd, cb) {
   const live_ = clients.filter(c => c.connected);
   if (!live_.length) { toast('Sin conexión con el servidor'); return; }
-  const viewOnly = ['live', 'history', 'manuals', 'manualGet', 'log'].includes(cmd.op);
+  const viewOnly = ['live', 'history', 'tempHist', 'manuals', 'manualGet', 'log'].includes(cmd.op);
   if (cmd.op === 'relay' || cmd.op === 'bms') { const w = myName(true); if (w) cmd.who = w; }
   if (!viewOnly && !canCtl()) { toast('Tu código es de solo ver'); return; }
   if (!viewOnly && !isAdmin() && !['relay', 'refresh'].includes(cmd.op)) { toast('Tu código es de usuario: solo puede manejar relés'); return; }
@@ -475,7 +476,7 @@ function summary() {
   { const p = pDevParts(); if (p && p.length) h += `<div class="card"><h2>📱 Tablet (servidor)</h2><div class="sub" style="font-size:15px;line-height:1.7">${p.join(' &nbsp;·&nbsp; ')}</div></div>`; }
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
   if (isAdmin()) h += `<button class="btn" id="toadm" style="width:100%;margin-bottom:8px">⚙ Ajustes del servidor (tablet)</button><button class="btn alt" id="diag" style="width:100%;margin-bottom:8px">🩺 Diagnóstico del servidor</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.64${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.65${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
   return h;
 }
 
@@ -565,8 +566,63 @@ function solar() {
 
 function climate() {
   if (!st.sensors || !st.sensors.length) return `<div class="card">No hay sensores configurados en la autocaravana.</div>`;
-  return st.sensors.map(x => `<div class="card"><h2>${esc(x.name)}</h2>${x.temp != null ? `<div class="big">${f(x.temp)} °C</div>` : '<div class="sub">Sin datos</div>'}
+  return st.sensors.map(x => `<div class="card" data-th="${esc(x.id || '')}" style="cursor:pointer"><h2>${esc(x.name)} <span class="sub" style="font-size:14px">· toca para ver la gráfica</span></h2>${x.temp != null ? `<div class="big">${f(x.temp)} °C</div>` : '<div class="sub">Sin datos</div>'}
     <div class="sub">${x.hum != null ? 'Humedad ' + f(x.hum, 0) + '% · ' : ''}${x.bat != null ? 'Pila ' + x.bat + '% · ' : ''}${ago(x.time)}</div></div>`).join('');
+}
+
+// ---- gráfica de temperatura y humedad de un sensor (la tablet guarda 7 días, una lectura cada 5 min)
+let thId = null, thH = 24, thData = null, thSel = null;
+document.addEventListener('click', e => { const el = e.target.closest('[data-th]'); if (!el || !el.dataset.th || conSize || conEdit) return; showTemp(el.dataset.th); });
+function showTemp(id) {
+  thId = id; thData = null; thSel = null; $('#thm') && $('#thm').remove();
+  const x = (st.sensors || []).find(s => s.id === id) || { name: 'Sensor' };
+  const d = document.createElement('div'); d.id = 'thm';
+  d.style.cssText = 'position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML = `<div class="pc" style="max-width:900px;width:100%;max-height:92vh;overflow:auto;background:var(--card)">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="flex:1 1 100%;margin:0">${esc(x.name)}</h3>
+    <div class="seg" style="flex:1;margin:0">${[6, 24, 72, 168].map(h => `<button class="btn ${h === thH ? '' : 'alt'}" data-thh="${h}">${h === 168 ? '7 días' : h === 72 ? '3 días' : h + ' h'}</button>`).join('')}</div>
+    <button class="btn alt" data-thx="1">Cerrar</button></div>
+    <div id="thsum" class="sub" style="margin:8px 0">Cargando…</div>
+    <div class="figt"><b>Temperatura (°C)</b><span id="thr0"></span></div><div class="fig" style="height:220px"><svg id="thc0"></svg></div>
+    <div class="figt"><b>Humedad (%)</b><span id="thr1"></span></div><div class="fig" style="height:160px"><svg id="thc1"></svg></div>
+    <div class="sub">Toca o desliza sobre la gráfica para ver los valores. La tablet guarda los últimos 7 días.</div></div>`;
+  d.onclick = e => { const t = e.target;
+    if (t === d || t.dataset.thx) { d.remove(); thId = null; }
+    else if (t.dataset.thh) { thH = +t.dataset.thh; showTemp(id); } };
+  document.body.appendChild(d);
+  send({ op: 'tempHist', id, hours: thH });
+}
+function thDraw() {
+  const o = thData; if (!o || o.id !== thId || !$('#thm')) return;
+  const T = o.t || [], tv = (o.temp || []).filter(v => v != null), hv = (o.hum || []).filter(v => v != null);
+  $('#thsum').innerHTML = tv.length ? `Mínima <b>${f(Math.min(...tv))} °C</b> · Máxima <b>${f(Math.max(...tv))} °C</b> · Media ${f(tv.reduce((a, b) => a + b, 0) / tv.length)} °C${hv.length ? ` · Humedad ${Math.min(...hv)}–${Math.max(...hv)} %` : ''}`
+    : 'Todavía no hay datos guardados de este sensor en este periodo. La tablet empieza a guardarlos al actualizarla a la versión 0.60.';
+  [['thc0', 'thr0', o.temp || [], '#d0643c', '°C', 1], ['thc1', 'thr1', o.hum || [], '#3f8fd0', '%', 0]].forEach(([sid, rid, V, col, u, dec]) => {
+    const svg = $('#' + sid); if (!svg) return;
+    const Wd = svg.clientWidth || 600, Hd = svg.clientHeight || 200, L = 44, R = Wd - 8, TOP = 8, B = Hd - 22, from = o.from, to = o.to;
+    const vs = V.filter(v => v != null);
+    let lo = vs.length ? Math.min(...vs) : 0, hi = vs.length ? Math.max(...vs) : 1; const pad = Math.max(dec ? 0.5 : 2, (hi - lo) * 0.1); lo -= pad; hi += pad;
+    const X = t => L + (R - L) * (t - from) / (to - from), Y = v => B - (B - TOP) * (v - lo) / (hi - lo);
+    let g = '';
+    for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, y = Y(v);
+      g += `<line x1="${L}" x2="${R}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="1"/><text x="${L - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--ink2)">${f(v, dec)}</text>`; }
+    const span = to - from, stepT = span > 100 * 3600e3 ? 86400e3 : span > 30 * 3600e3 ? 6 * 3600e3 : span > 8 * 3600e3 ? 3 * 3600e3 : 3600e3;
+    for (let t = Math.ceil(from / stepT) * stepT; t < to; t += stepT) { const dt = new Date(t), x = X(t);
+      const lb = stepT >= 86400e3 ? ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][dt.getDay()] + ' ' + dt.getDate() : (dt.getHours() === 0 ? dt.getDate() + '/' + (dt.getMonth() + 1) : dt.getHours() + ':00');
+      g += `<line x1="${x}" x2="${x}" y1="${TOP}" y2="${B}" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 4"/><text x="${x}" y="${Hd - 6}" text-anchor="middle" font-size="11" fill="var(--ink2)">${lb}</text>`; }
+    let p = '', gapT = Math.max(20 * 60e3, (span / 300) * 3);
+    V.forEach((v, i) => { if (v == null) return; const brk = !p || i === 0 || V[i - 1] == null || T[i] - T[i - 1] > gapT; p += `${brk ? 'M' : 'L'}${X(T[i]).toFixed(1)},${Y(v).toFixed(1)} `; });
+    g += `<path d="${p}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>`;
+    if (thSel != null) { let bi = -1, bd = 1e18; T.forEach((t, i) => { if (V[i] != null && Math.abs(t - thSel) < bd) { bd = Math.abs(t - thSel); bi = i; } });
+      if (bi >= 0) { const x = X(T[bi]), y = Y(V[bi]); g += `<line x1="${x}" x2="${x}" y1="${TOP}" y2="${B}" stroke="var(--ink2)"/><circle cx="${x}" cy="${y}" r="4.5" fill="${col}"/>`;
+        const dt = new Date(T[bi]); $('#' + rid).textContent = `${f(V[bi], dec)} ${u} · ${['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][dt.getDay()]} ${dt.getHours()}:${String(dt.getMinutes()).padStart(2, '0')}`; } }
+    else { const last = vs.length ? vs[vs.length - 1] : null; $('#' + rid).textContent = last != null ? `ahora ${f(last, dec)} ${u}` : ''; }
+    svg.innerHTML = g;
+    const pick = e => { const r = svg.getBoundingClientRect(), cx = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
+      thSel = from + (to - from) * Math.min(1, Math.max(0, (cx - L) / (R - L))); thDraw(); if (e.cancelable) e.preventDefault(); };
+    svg.onpointerdown = svg.onpointermove = e => { if (e.pointerType === 'mouse' && e.type === 'pointermove' && !e.buttons && thSel == null) return; pick(e); };
+    svg.ontouchmove = pick;
+  });
 }
 
 // edad (s) del estado real de cada canal; null = nunca leído. Confirmado si < 15 min.
@@ -1282,7 +1338,7 @@ function wClima() {
   const ord = sens.slice().sort((x, y) => isOut(x.name) - isOut(y.name));
   return `<div class="pc"><h3>Temperatura y humedad</h3><div class="pclim">${ord.map(x => { const old = !x.time || Date.now() - x.time > 900000, out = isOut(x.name);
     const t = x.temp != null ? f(x.temp).split(',') : null;
-    return `<div style="opacity:${old ? .5 : 1}"><small>${icon(out ? 'tree' : 'home', out ? 'var(--s1)' : 'var(--sol)')}${esc(x.name)}</small>
+    return `<div data-th="${esc(x.id || '')}" style="cursor:pointer;opacity:${old ? .5 : 1}"><small>${icon(out ? 'tree' : 'home', out ? 'var(--s1)' : 'var(--sol)')}${esc(x.name)}</small>
       <div class="t">${t ? `${t[0]}<span style="font-size:.55em;color:var(--ink2)">,${t[1]}</span><sup>°C</sup>` : '–'}</div>
       ${x.hum != null ? `<div class="hbar"><span>💧 ${f(x.hum, 0)} %</span><div><i style="width:${Math.max(0, Math.min(100, x.hum))}%"></i></div></div>` : ''}${old ? '<div class="sub">sin datos recientes</div>' : ''}</div>`; }).join('')}</div></div>`;
 }
