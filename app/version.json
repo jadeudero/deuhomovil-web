@@ -1,7 +1,7 @@
 {
- "code": 60,
- "name": "0.60",
+ "code": 61,
+ "name": "0.61",
  "file": "Deuhomovil.apk",
- "sha256": "a01cb00e42cf8694347c9dda60ed36afcf2a9125fa137f548672f3d1914c5d0a",
- "notes": "Gráfica de temperatura y humedad de cada sensor (7 días)."
+ "sha256": "a7fc849691f32125b0ab7f96748a7603356d41006ad7e7da58fd71a7260c8843",
+ "notes": "Brújula del sol: por dónde sale y se pone respecto a la autocaravana."
 }
