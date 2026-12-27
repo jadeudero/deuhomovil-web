@@ -205,7 +205,7 @@ body.con main .sub{font-size:calc(13px*var(--fs,1))}
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 69;
+const WEBV = 70;
 // Dentro de la app Android (Consola): la página va en la app y habla con el servidor del propio aparato, sin internet.
 const LOCAL = !!window.DeuhoLocal;
 (async () => { if (LOCAL) return; try {
@@ -479,11 +479,18 @@ function summary() {
   { const p = pDevParts(); if (p && p.length) h += `<div class="card"><h2>📱 Tablet (servidor)</h2><div class="sub" style="font-size:15px;line-height:1.7">${p.join(' &nbsp;·&nbsp; ')}</div></div>`; }
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
   if (isAdmin()) h += `<button class="btn" id="toadm" style="width:100%;margin-bottom:8px">⚙ Ajustes del servidor (tablet)</button><button class="btn alt" id="diag" style="width:100%;margin-bottom:8px">🩺 Diagnóstico del servidor</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.69${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.70${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
   return h;
 }
 
 function rangeSeg() { return `<div class="seg">${[6, 24, 168].map(x => `<button class="btn ${x === histH ? '' : 'alt'}" data-h="${x}">${x === 168 ? '7 días' : x + ' h'}</button>`).join('')}</div>`; }
+// si el BMS ha cortado la carga o la descarga por su cuenta (protección) y por qué
+function protLine(x) {
+  if (!x || x.chgMos == null) return '';
+  const al = (x.alarms || []).map(esc).join(', ');
+  if (x.chgCut || x.dsgCut) return `<div class="pmsg" style="border-color:var(--bad);color:var(--bad)">⛔ El BMS ha <b>cortado la ${[x.chgCut ? 'carga' : '', x.dsgCut ? 'descarga' : ''].filter(Boolean).join(' y la ')}</b>${al ? ': ' + al : ''}</div>`;
+  return `<div class="sub" style="margin:4px 0">${x.chgMos ? '✅' : '⛔'} Carga ${x.chgMos ? 'pasando' : 'cortada'} · ${x.dsgMos ? '✅' : '⛔'} Descarga ${x.dsgMos ? 'pasando' : 'cortada'}${al ? ` · ⚠ ${al}` : ''}</div>`;
+}
 function switches(x) {
   if (!isAdmin() || x.sw === false || x.chg == null) return '';
   // botones explícitos (activar / cortar): no dependen de que el estado leído sea el correcto
@@ -500,6 +507,7 @@ function battery() {
   const bats = st.batteries || [], multi = bats.length > 1;
   const old = Date.now() - b.time > 180000;
   let h = `<div class="card">${multi ? `<h2>Banco de ${bats.length} baterías</h2>` : ''}<div class="big" style="color:${socColor(b.soc, old)}">${b.soc}%</div><div class="sub">${esc(st.bmsState)} · ${ago(b.time)}</div>
+    ${(multi ? bats : [Object.assign({}, b, bats[0] || {})]).map(x => x.chgCut || x.dsgCut || (x.alarms && x.alarms.length) ? protLine(x).replace('El BMS', multi ? 'El BMS de «' + esc(x.name) + '»' : 'El BMS') : '').join('')}
     <div class="row"><span>Capacidad total</span><b>${f(b.cap, 0)} Ah</b></div>
     <div class="row"><span>Disponible ahora</span><b>${f(b.rem, 1)} Ah</b></div>
     <div class="row"><span>Corriente actual</span><b style="color:${b.a > 0.05 ? 'var(--good)' : b.a < -0.05 ? 'var(--warn)' : 'inherit'}">${b.a > 0 ? '+' : ''}${f(b.a, 2)} A</b></div>
@@ -530,11 +538,12 @@ function battery() {
       return `<div class="card"><h2>${esc(x.name)}</h2><div class="sub">${esc(x.type || '')} · ${esc(x.state)}</div>
       ${x.soc != null ? `<div class="mid" style="color:${socColor(x.soc, o)}">${x.soc}%</div>
       <div class="sub">${f(x.v, 2)} V · ${x.a > 0 ? '+' : ''}${f(x.a, 2)} A${x.cap ? ` · ${f(x.rem, 1)} de ${f(x.cap, 0)} Ah` : ''} · ${ago(x.time)}</div>` : '<div class="sub">Sin datos</div>'}
-      ${switches(x)}${x.sw !== false && x.chg != null ? logBtn('bms:' + x.id, 'Registro de carga/descarga') : ''}${cellsHtml(x)}</div>`; }).join('');
+      ${protLine(x)}${switches(x)}${x.sw !== false && x.chg != null ? logBtn('bms:' + x.id, 'Registro de carga/descarga') : ''}${cellsHtml(x)}</div>`; }).join('');
     if (canCtl()) h += `<div class="card">${warn}</div>`;
   } else {
     const x = bats[0] ? Object.assign({}, b, bats[0], { chg: b.chg, dsg: b.dsg }) : Object.assign({ id: '', name: 'batería' }, b);
-    const sw = switches(x);
+    const sw = switches(x), pl = protLine(bats[0] ? Object.assign({}, bats[0]) : b);
+    if (pl) h += `<div class="card"><h2>Estado del BMS</h2>${pl}</div>`;
     if (sw) h += `<div class="card"><h2>Interruptores del BMS</h2>${sw}${warn}${logBtn('bms', 'Registro de carga/descarga')}</div>`;
     else if (x.chg != null && x.sw !== false) h += `<div class="card">${logBtn('bms', 'Registro de carga/descarga')}</div>`;
     if (b.cells && b.cells.length) h += `<div class="card"><h2>Celdas</h2>${cellsHtml(b)}<div class="sub" style="margin-top:8px">Temperaturas ${f(b.t1)} / ${f(b.t2)} °C · MOS ${f(b.mos)} °C · ${b.cyc} ciclos</div></div>`;
@@ -1494,6 +1503,9 @@ function avMsgs() {
   if (st.relayError) msgs.push('⚠ ' + esc(st.relayError));
   (st.relays || []).forEach(d => { if (!d.online) msgs.push('⚠ Relé «' + esc(d.name) + '» sin conexión'); });
   if (b && !fresh(b.time)) msgs.push('⚠ La batería no envía datos desde ' + ago(b.time));
+  ((st.batteries && st.batteries.length ? st.batteries : b ? [Object.assign({ name: 'batería' }, b)] : [])).forEach(x => {
+    if (x.chgCut || x.dsgCut) msgs.push(`⛔ BMS «${esc(x.name || 'batería')}»: ha cortado la ${[x.chgCut ? 'carga' : '', x.dsgCut ? 'descarga' : ''].filter(Boolean).join(' y la ')}${x.alarms && x.alarms.length ? ' (' + x.alarms.map(esc).join(', ') + ')' : ''}`);
+    else if (x.alarms && x.alarms.length) msgs.push(`⚠ BMS «${esc(x.name || 'batería')}»: ${x.alarms.map(esc).join(', ')}`); });
   return msgs;
 }
 function pAvBtn() { if (!st) return ''; const n = avMsgs().length;
