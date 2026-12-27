@@ -1,7 +1,7 @@
 {
- "code": 63,
- "name": "0.63",
+ "code": 64,
+ "name": "0.64",
  "file": "Deuhomovil.apk",
- "sha256": "23ff6021ceeb0db0d9a8a0df1b009e3d7b526b8f628c06ddbea4f4c5ad1512ad",
- "notes": "Brújula del móvil para orientar la autocaravana respecto al sol."
+ "sha256": "34416987fc41ccae3c3fced0960a09308eae2611f4f457cb895e0819a78c84b8",
+ "notes": "La tablet sigue en directo la brújula del iPhone; usa la suya si la tiene."
 }
