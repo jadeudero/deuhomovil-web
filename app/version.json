@@ -1,7 +1,7 @@
 {
- "code": 62,
- "name": "0.62",
+ "code": 63,
+ "name": "0.63",
  "file": "Deuhomovil.apk",
- "sha256": "2e9bf55a6b8fce8468aadeb83df7a4c58469b6c8cb0c0d8b6f60693a971fc94d",
- "notes": "Brújula del sol en la esquina del panel de energía."
+ "sha256": "23ff6021ceeb0db0d9a8a0df1b009e3d7b526b8f628c06ddbea4f4c5ad1512ad",
+ "notes": "Brújula del móvil para orientar la autocaravana respecto al sol."
 }
