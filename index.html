@@ -202,7 +202,7 @@ body.con main .sub{font-size:calc(13px*var(--fs,1))}
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 65;
+const WEBV = 66;
 // Dentro de la app Android (Consola): la página va en la app y habla con el servidor del propio aparato, sin internet.
 const LOCAL = !!window.DeuhoLocal;
 (async () => { if (LOCAL) return; try {
@@ -476,7 +476,7 @@ function summary() {
   { const p = pDevParts(); if (p && p.length) h += `<div class="card"><h2>📱 Tablet (servidor)</h2><div class="sub" style="font-size:15px;line-height:1.7">${p.join(' &nbsp;·&nbsp; ')}</div></div>`; }
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
   if (isAdmin()) h += `<button class="btn" id="toadm" style="width:100%;margin-bottom:8px">⚙ Ajustes del servidor (tablet)</button><button class="btn alt" id="diag" style="width:100%;margin-bottom:8px">🩺 Diagnóstico del servidor</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.65${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.66${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
   return h;
 }
 
@@ -565,10 +565,63 @@ function solar() {
 }
 
 function climate() {
-  if (!st.sensors || !st.sensors.length) return `<div class="card">No hay sensores configurados en la autocaravana.</div>`;
-  return st.sensors.map(x => `<div class="card" data-th="${esc(x.id || '')}" style="cursor:pointer"><h2>${esc(x.name)} <span class="sub" style="font-size:14px">· toca para ver la gráfica</span></h2>${x.temp != null ? `<div class="big">${f(x.temp)} °C</div>` : '<div class="sub">Sin datos</div>'}
+  const sc = `<div class="card">${sunCard()}</div>`;
+  if (!st.sensors || !st.sensors.length) return sc + `<div class="card">No hay sensores configurados en la autocaravana.</div>`;
+  return sc + st.sensors.map(x => `<div class="card" data-th="${esc(x.id || '')}" style="cursor:pointer"><h2>${esc(x.name)} <span class="sub" style="font-size:14px">· toca para ver la gráfica</span></h2>${x.temp != null ? `<div class="big">${f(x.temp)} °C</div>` : '<div class="sub">Sin datos</div>'}
     <div class="sub">${x.hum != null ? 'Humedad ' + f(x.hum, 0) + '% · ' : ''}${x.bat != null ? 'Pila ' + x.bat + '% · ' : ''}${ago(x.time)}</div></div>`).join('');
 }
+
+// ---- brújula del sol: por dónde sale, dónde está y por dónde se pone, visto desde la autocaravana
+function sunPos(ms, lat, lon) {
+  const r = Math.PI / 180, d = ms / 864e5 - 10957.5, g = (357.529 + 0.98560028 * d) * r, q = 280.459 + 0.98564736 * d;
+  const L = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * r, e = (23.439 - 3.6e-7 * d) * r;
+  const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e) * Math.sin(L));
+  const H = ((18.697374558 + 24.06570982441908 * d) % 24) * 15 * r + lon * r - ra, la = lat * r;
+  const el = Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(H));
+  const az = Math.atan2(-Math.sin(H), Math.tan(dec) * Math.cos(la) - Math.sin(la) * Math.cos(H));
+  return { az: (az / r + 360) % 360, el: el / r };
+}
+function sunDay(lat, lon, day) {   // salida, puesta y recorrido (cada 10 min) del día local que contiene 'day'
+  const d0 = new Date(day); d0.setHours(0, 0, 0, 0); const t0 = d0.getTime(); let rise = null, set = null, prev = null; const path = [];
+  for (let m = 0; m <= 1440; m += 2) { const t = t0 + m * 6e4, p = sunPos(t, lat, lon), up = p.el > -0.833;
+    if (prev !== null && up && !prev) rise = { t, az: p.az }; if (prev !== null && !up && prev) set = { t, az: p.az }; prev = up;
+    if (m % 10 === 0 && p.el > -0.833) path.push(p); }
+  return { rise, set, path };
+}
+const CARD8 = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'], card8 = a => CARD8[Math.round(((a % 360) + 360) % 360 / 45) % 8];
+const SIDE8 = ['delante', 'delante a la derecha', 'a la derecha', 'detrás a la derecha', 'detrás', 'detrás a la izquierda', 'a la izquierda', 'delante a la izquierda'];
+const side8 = (az, hd) => SIDE8[Math.round((((az - hd) % 360) + 360) % 360 / 45) % 8];
+const hm = t => { const d = new Date(t); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
+function sunCard(big) {
+  const s = st.sun;
+  if (!s) return `<h3>🧭 Brújula del sol</h3><div class="sub">Actualiza la app de la tablet a la versión 0.61 o posterior.</div>`;
+  if (s.lat == null) return `<h3>🧭 Brújula del sol</h3><div class="sub">${s.perm ? 'Esperando la ubicación de la tablet… (activa la ubicación en sus ajustes rápidos)' : 'Falta el permiso de ubicación: en la tablet, Ajustes de Android → Aplicaciones → Deuhomovil → Permisos → Ubicación → Permitir.'}</div>`;
+  const now = Date.now(), hd = s.head, has = hd != null, H = has ? hd : 0;
+  let D = sunDay(s.lat, s.lon, now), cur = sunPos(now, s.lat, s.lon), tomorrow = false;
+  if (D.set && now > D.set.t) { D = sunDay(s.lat, s.lon, now + 864e5); tomorrow = true; }
+  const S = 300, c = S / 2, R = 118, P = (az, el) => { const a = (az - H) * Math.PI / 180, rr = R * (1 - Math.max(0, el) / 90); return [c + rr * Math.sin(a), c - rr * Math.cos(a)]; };
+  let g = `<circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="var(--line)" stroke-width="2"/><circle cx="${c}" cy="${c}" r="${R * 2 / 3}" fill="none" stroke="var(--line)" stroke-dasharray="3 5"/><circle cx="${c}" cy="${c}" r="${R / 3}" fill="none" stroke="var(--line)" stroke-dasharray="3 5"/>`;
+  CARD8.forEach((n, i) => { const [x, y] = P(i * 45, -1), [x2, y2] = [c + (x - c) * 1.13, c + (y - c) * 1.13];
+    g += `<text x="${x2}" y="${y2 + 5}" text-anchor="middle" font-size="${i % 2 ? 11 : 15}" font-weight="${n === 'N' ? 700 : 500}" fill="${n === 'N' ? 'var(--bad)' : 'var(--ink2)'}">${n}</text>`; });
+  // recorrido de hoy
+  if (D.path.length > 1) g += `<path d="${D.path.map((p, i) => (i ? 'L' : 'M') + P(p.az, p.el).map(v => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="#e8a33a" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round"/>`;
+  const mk = (o, lb) => { if (!o) return ''; const [x, y] = P(o.az, 0); return `<circle cx="${x}" cy="${y}" r="6" fill="#e8a33a"/><text x="${x}" y="${y + (y > c ? 20 : -10)}" text-anchor="middle" font-size="12" fill="var(--ink)">${lb} ${hm(o.t)}</text>`; };
+  g += mk(D.rise, '↑') + mk(D.set, '↓');
+  // la autocaravana, con el morro hacia arriba
+  g += `<g opacity="${has ? 1 : .35}"><rect x="${c - 17}" y="${c - 38}" width="34" height="76" rx="9" fill="var(--card)" stroke="var(--ink)" stroke-width="2.5"/><path d="M${c - 13},${c - 30} Q${c},${c - 40} ${c + 13},${c - 30}" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="M${c},${c - 54} l-7,10 h14 z" fill="var(--ink)"/></g>`;
+  if (cur.el > -0.833 && !tomorrow) { const [x, y] = P(cur.az, cur.el); g += `<circle cx="${x}" cy="${y}" r="15" fill="#f6b73c" stroke="#fff" stroke-width="3" filter="drop-shadow(0 0 6px #f6b73c)"/>`; }
+  const fr = o => o ? `${hm(o.t)} por <b>${has ? side8(o.az, hd) : card8(o.az)}</b> (${card8(o.az)} ${Math.round(o.az)}°)` : '–';
+  const src = !has ? 'Sin rumbo todavía: circula un poco y el GPS sabrá hacia dónde mira el morro. Mientras, el norte va arriba.'
+    : s.hs === 'mag' ? 'Rumbo del morro según la brújula de la tablet.' : `Rumbo del morro: el que llevabas al aparcar${s.ght ? ' (' + ago(s.ght) + ')' : ''}. Si mueves la autocaravana sin circular, no se entera.`;
+  return `<h3>🧭 Brújula del sol</h3><div class="sunw" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+    <svg viewBox="0 0 ${S} ${S}" style="width:min(100%,${big ? 'calc(300px*var(--fs,1))' : '300px'});flex:none">${g}</svg>
+    <div style="flex:1;min-width:200px;font-size:${big ? 'calc(17px*var(--fs,1))' : '16px'};line-height:1.5">
+      ${tomorrow ? '<div class="sub">Ya es de noche. Mañana:</div>' : ''}
+      <div>☀️↑ Sale ${fr(D.rise)}</div><div>☀️↓ Se pone ${fr(D.set)}</div>
+      ${cur.el > -0.833 && !tomorrow ? `<div>Ahora está <b>${has ? side8(cur.az, hd) : card8(cur.az)}</b>, a ${Math.round(cur.el)}° de altura</div>` : ''}
+      <div class="sub" style="margin-top:6px">${src}</div></div></div>`;
+}
+function wSol() { return `<div class="pc">${sunCard(true)}</div>`; }
 
 // ---- gráfica de temperatura y humedad de un sensor (la tablet guarda 7 días, una lectura cada 5 min)
 let thId = null, thH = 24, thData = null, thSel = null;
@@ -1203,7 +1256,7 @@ function bindLog() {
 }
 
 // ---------- consola: pestaña personalizable (diagrama de energía, temperaturas, accesos a relés…) ----------
-const CW = { flow: '⚡ Energía (diagrama)', clima: '🌡️ Temperatura y humedad', reles: '🔌 Accesos a relés', bat: '🔋 Batería (detalle)', solar: '☀️ Placas (detalle)', avisos: '⚙ Reglas y avisos' };
+const CW = { flow: '⚡ Energía (diagrama)', clima: '🌡️ Temperatura y humedad', reles: '🔌 Accesos a relés', bat: '🔋 Batería (detalle)', solar: '☀️ Placas (detalle)', avisos: '⚙ Reglas y avisos', sol: '🧭 Brújula del sol' };
 let conCfg = (() => { try { return JSON.parse(localStorage.getItem('deuho_console') || 'null'); } catch (e) { return null; } })() || { order: ['flow', 'clima', 'reles', 'avisos'], off: ['bat', 'solar'], ch: null };
 Object.keys(CW).forEach(k => { if (!conCfg.order.includes(k) && !conCfg.off.includes(k)) conCfg.off.push(k); });
 if (!conCfg.v2) { conCfg.v2 = true; conCfg.relBottom = false;
@@ -1396,7 +1449,7 @@ function wAvisos() {
   const nr = (st.rules || []).filter(r => r.enabled).length;
   return `<div class="pc"><h3>Reglas y avisos</h3>${msgs.length ? msgs.map(m => `<div class="pmsg">${m}</div>`).join('') : `<div class="pmsg ok">Todo en orden</div>`}<div class="sub" style="margin-top:6px">${nr} regla${nr === 1 ? '' : 's'} activa${nr === 1 ? '' : 's'}</div></div>`;
 }
-const WF = { flow: wFlow, clima: wClima, reles: wReles, bat: wBat, solar: wSolar, avisos: wAvisos };
+const WF = { flow: wFlow, clima: wClima, reles: wReles, bat: wBat, solar: wSolar, avisos: wAvisos, sol: wSol };
 function conEditor() {
   const row = (k, on, i, n) => `<div class="cfgl"><label><input type="checkbox" data-cw="${k}" ${on ? 'checked' : ''}> ${CW[k]}</label>${on ? `<span class="sub" style="white-space:nowrap">letra ${Math.round(szOf(k) * 100)} %</span>` : ''}${on ? `<button data-cu="${i}" ${i === 0 ? 'disabled' : ''}>▲</button><button data-cd="${i}" ${i === n - 1 ? 'disabled' : ''}>▼</button>` : ''}</div>`;
   let h = `<div class="pc"><h3>Personalizar la consola</h3><div class="sub" style="margin-bottom:6px">Marca lo que quieres ver y ordénalo. En una tablet en horizontal, el primero ocupa la mitad izquierda y el resto la derecha. Se guarda en este aparato.</div>
