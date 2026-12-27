@@ -1,7 +1,7 @@
 {
- "code": 59,
- "name": "0.59",
+ "code": 60,
+ "name": "0.60",
  "file": "Deuhomovil.apk",
- "sha256": "bc4156b922a3a6ee0bf24d5286fe8e4023313e81215b46c633e69844b9469aec",
- "notes": "Ah restantes grandes bajo el flujo; relés en columnas."
+ "sha256": "a01cb00e42cf8694347c9dda60ed36afcf2a9125fa137f548672f3d1914c5d0a",
+ "notes": "Gráfica de temperatura y humedad de cada sensor (7 días)."
 }
