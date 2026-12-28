@@ -1,7 +1,7 @@
 {
- "code": 67,
- "name": "0.67",
+ "code": 68,
+ "name": "0.68",
  "file": "Deuhomovil.apk",
- "sha256": "4c1b6c26e99dd1b81c810c99d2d4ab6a8d9ec7295b1e249eb884a8e04f202d8d",
- "notes": "Detecta y anota los reinicios de la tablet; muestra desde cuándo está encendida y la versión arriba."
+ "sha256": "5f6238a5af9af451ac3419c9be04e9f455b2149b305035258e934635525700fe",
+ "notes": "Temperatura de la tablet en la consola y el diagnóstico; sin falsas alarmas al actualizar."
 }
