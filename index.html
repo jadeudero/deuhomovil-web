@@ -205,7 +205,7 @@ body.con main .sub{font-size:calc(13px*var(--fs,1))}
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 73;
+const WEBV = 74;
 // Dentro de la app Android (Consola): la página va en la app y habla con el servidor del propio aparato, sin internet.
 const LOCAL = !!window.DeuhoLocal;
 (async () => { if (LOCAL) return; try {
@@ -480,7 +480,7 @@ function summary() {
   { const p = pDevParts(); if (p && p.length) h += `<div class="card"><h2>📱 Tablet (servidor)</h2><div class="sub" style="font-size:15px;line-height:1.7">${p.join(' &nbsp;·&nbsp; ')}</div></div>`; }
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
   if (isAdmin()) h += `<button class="btn" id="toadm" style="width:100%;margin-bottom:8px">⚙ Ajustes del servidor (tablet)</button><button class="btn alt" id="diag" style="width:100%;margin-bottom:8px">🩺 Diagnóstico del servidor</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.73${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.74${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
   return h;
 }
 
@@ -1580,7 +1580,7 @@ setInterval(nightTick, 5000);
 document.addEventListener('pointerdown', () => { const n = nightCfg(); if (LOCAL && n.on && tab === 8 && nightIn(n) && Date.now() <= nightWake) nightWake = Date.now() + n.w * 60000; }, true);
 function consolePage() {
   const av = LOCAL ? DeuhoLocal.version() : (st && st.appV) || '';
-  let h = `<div class="ctop"><div class="clk" id="pclock">${pClock()}</div><div class="dt">${pDate()}<small id="pconn">${pConn()}</small>${pDev()}<small id="pver" style="${LOCAL ? 'text-decoration:underline;cursor:pointer' : ''}">Deuhomovil ${av ? 'app ' + esc(av) + ' · ' : ''}web ${(WEBV / 100).toFixed(2)}${LOCAL ? ' · buscar actualización' : ''}</small></div>
+  let h = `<div class="ctop"><div class="clk" id="pclock">${pClock()}</div><div class="dt">${pDate()}<small id="pconn">${pConn()}</small>${pDev()}<small>Deuhomovil ${av ? 'app ' + esc(av) + ' · ' : ''}web ${(WEBV / 100).toFixed(2)}${LOCAL ? ` <span id="pver" style="display:inline-block;margin-left:6px;padding:1px 8px;border:1px solid currentColor;border-radius:10px;cursor:pointer;opacity:.85">🔄 Comprobar versión nueva</span>` : ''}</small></div>
     ${fsOk() ? `<button id="pfull" title="Pantalla completa">${document.fullscreenElement ? '🗗' : '⛶'}</button>` : ''}${pAvBtn()}<button id="pnight" title="Modo noche">${conNightPref === 'on' ? '🌙' : conNightPref === 'off' ? '☀️' : '🌗'}</button><button id="cedit" title="Personalizar">⚙</button>${LOCAL ? '<button id="papp" style="font-size:15px;padding:0 14px">Ajustes</button><button id="pexit" title="Salir de la consola">✕</button>' : ''}</div>`;
   if (conEdit) return h + conEditor();
   if (conSize) h += `<div class="szhelp"><span>Toca <b>A+</b> o <b>A−</b> en cada panel hasta que se lea bien desde donde miras.</span><button class="btn" id="szok" style="min-width:120px">Listo</button></div>`;
