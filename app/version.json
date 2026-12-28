@@ -1,7 +1,7 @@
 {
- "code": 69,
- "name": "0.69",
+ "code": 70,
+ "name": "0.70",
  "file": "Deuhomovil.apk",
- "sha256": "cdcbd026b31726e0e399cc8edfa26155df552833c221d538c0307f2d97543341",
- "notes": "Botón claro para comprobar si hay versión nueva."
+ "sha256": "e3296cda2a215b30253618c2cd4c8917d0c79be3efc22bc83bb7276a096d6e33",
+ "notes": "Amperios en grande en el diagrama de energía (se puede volver a vatios en Personalizar)."
 }
