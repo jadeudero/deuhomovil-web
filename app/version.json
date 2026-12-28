@@ -1,7 +1,7 @@
 {
- "code": 68,
- "name": "0.68",
+ "code": 69,
+ "name": "0.69",
  "file": "Deuhomovil.apk",
- "sha256": "5f6238a5af9af451ac3419c9be04e9f455b2149b305035258e934635525700fe",
- "notes": "Temperatura de la tablet en la consola y el diagnóstico; sin falsas alarmas al actualizar."
+ "sha256": "cdcbd026b31726e0e399cc8edfa26155df552833c221d538c0307f2d97543341",
+ "notes": "Botón claro para comprobar si hay versión nueva."
 }
