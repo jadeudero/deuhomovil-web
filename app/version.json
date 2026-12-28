@@ -1,7 +1,7 @@
 {
- "code": 65,
- "name": "0.65",
+ "code": 66,
+ "name": "0.66",
  "file": "Deuhomovil.apk",
- "sha256": "34f53ce53057e2084db7b18e7eb09cec8cf7bdfa83875b0ea34fb17994fa23af",
- "notes": "Avisa cuando el BMS corta la carga o la descarga, y por qué."
+ "sha256": "da3bdd708da3e23ad43f1df9443dc5713d0f4013aa2a246578686223e4c70888",
+ "notes": "Pantalla apagada de noche (toca para verla) y registro de cuándo y por qué se para la tablet."
 }
