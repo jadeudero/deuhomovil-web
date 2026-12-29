@@ -1,7 +1,7 @@
 {
- "code": 70,
- "name": "0.70",
+ "code": 71,
+ "name": "0.71",
  "file": "Deuhomovil.apk",
- "sha256": "e3296cda2a215b30253618c2cd4c8917d0c79be3efc22bc83bb7276a096d6e33",
- "notes": "Amperios en grande en el diagrama de energía (se puede volver a vatios en Personalizar)."
+ "sha256": "6d12fb5da5ada76f69dab5a841c68695a552bebe51ff425a84322968db74ac96",
+ "notes": "Reglas por valor con franja horaria (por ejemplo, un rango de noche y otro de día)."
 }
