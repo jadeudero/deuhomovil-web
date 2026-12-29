@@ -205,7 +205,7 @@ body.con main .sub{font-size:calc(13px*var(--fs,1))}
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 77;
+const WEBV = 78;
 // Dentro de la app Android (Consola): la página va en la app y habla con el servidor del propio aparato, sin internet.
 const LOCAL = !!window.DeuhoLocal;
 (async () => { if (LOCAL) return; try {
@@ -480,7 +480,7 @@ function summary() {
   { const p = pDevParts(); if (p && p.length) h += `<div class="card"><h2>📱 Tablet (servidor)</h2><div class="sub" style="font-size:15px;line-height:1.7">${p.join(' &nbsp;·&nbsp; ')}</div></div>`; }
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
   if (isAdmin()) h += `<button class="btn" id="toadm" style="width:100%;margin-bottom:8px">⚙ Ajustes del servidor (tablet)</button><button class="btn alt" id="diag" style="width:100%;margin-bottom:8px">🩺 Diagnóstico del servidor</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.77${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.78${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
   return h;
 }
 
@@ -1610,6 +1610,7 @@ function pDevParts() {
   const d = st && st.dev; if (!d) return null;
   const p = [];
   if (d.bat != null) p.push(`<span style="color:${(d.bat <= 30 && !d.chg) || (d.chg && d.rate <= -2) ? 'var(--bad)' : 'inherit'}">🔋 ${d.bat}%${d.chg ? ' ⚡' : ''}${d.rate != null && Math.abs(d.rate) >= 1 ? ` (${d.rate > 0 ? '+' : ''}${String(Math.round(d.rate))} %/h)` : ''}</span>`);
+  if (d.bw != null) p.push(`<span style="color:${d.bw < 0 && d.plug ? 'var(--bad)' : d.bw > 0 ? 'var(--good)' : 'inherit'}" title="Potencia neta en la batería de la tablet">${d.bw >= 0 ? '⬆ entran' : '⬇ salen'} ${String(Math.abs(d.bw)).replace('.', ',')} W${d.maxW ? ` · cargador ≈${String(d.maxW).replace('.', ',')} W` : ''}</span>`);
   if (d.tmp != null) p.push(`<span style="color:${d.tmp >= 45 ? 'var(--bad)' : d.tmp >= 40 ? 'var(--warn)' : 'inherit'}" title="Temperatura de la tablet">🌡 ${d.tmp} °C</span>`);
   if (d.sim) p.push(`<span class="warn">📵 ${esc(d.sim)}</span>`);
   else if (d.sig != null) p.push(`<span>${sigBars(d.sig)} ${esc(d.gen || '')}${d.op ? ' ' + esc(d.op) : ''}</span>`);
