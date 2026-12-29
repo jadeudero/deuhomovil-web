@@ -205,7 +205,7 @@ body.con main .sub{font-size:calc(13px*var(--fs,1))}
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 80;
+const WEBV = 81;
 // Dentro de la app Android (Consola): la página va en la app y habla con el servidor del propio aparato, sin internet.
 const LOCAL = !!window.DeuhoLocal;
 (async () => { if (LOCAL) return; try {
@@ -481,7 +481,7 @@ function summary() {
   { const p = pDevParts(); if (p && p.length) h += `<div class="card"><h2>📱 Tablet (servidor)</h2><div class="sub" style="font-size:15px;line-height:1.7">${p.join(' &nbsp;·&nbsp; ')}</div></div>`; }
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
   if (isAdmin()) h += `<button class="btn" id="toadm" style="width:100%;margin-bottom:8px">⚙ Ajustes del servidor (tablet)</button><button class="btn alt" id="diag" style="width:100%;margin-bottom:8px">🩺 Diagnóstico del servidor</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.80${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.81${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
   return h;
 }
 
@@ -1519,6 +1519,7 @@ function avMsgs() {
   const dv = st.dev || {};
   if (dv.bat != null && dv.chg && dv.rate != null && dv.rate <= -2) msgs.push(`⚠ La tablet está enchufada pero se DESCARGA (${dv.bat} %, ${String(dv.rate).replace('.', ',')} %/h): el cargador no da suficiente o hace falso contacto`);
   else if (dv.bat != null && !dv.chg && dv.bat <= 40) msgs.push(`⚠ La tablet está al ${dv.bat} % y SIN cargar: enchúfala o se apagará (y con ella el servidor y la wifi de los relés)`);
+  if (dv.plug === 'USB de ordenador') msgs.push('⚠ La tablet ve su enchufe como «USB de ordenador»: así carga a 0,5 A como mucho (unos 2,5 W), menos de lo que gasta. Usa un cargador de pared o de 12 V «de carga rápida» con su cable');
   if (st.relayError) msgs.push('⚠ ' + esc(st.relayError));
   (st.relays || []).forEach(d => { if (!d.online) msgs.push('⚠ Relé «' + esc(d.name) + '» sin conexión'); });
   if (b && !fresh(b.time)) msgs.push('⚠ La batería no envía datos desde ' + ago(b.time));
@@ -1616,7 +1617,8 @@ function pDevParts() {
   const p = [];
   if (d.bat != null) p.push(`<span style="color:${(d.bat <= 30 && !d.chg) || (d.chg && d.rate <= -2) ? 'var(--bad)' : 'inherit'}">🔋 ${d.bat}%${d.chg ? ' ⚡' : ''}${d.rate != null && Math.abs(d.rate) >= 1 ? ` (${d.rate > 0 ? '+' : ''}${String(Math.round(d.rate))} %/h)` : ''}</span>`);
   if (d.bw != null) p.push(`<span style="color:${d.bw < 0 && d.plug ? 'var(--bad)' : d.bw > 0 ? 'var(--good)' : 'inherit'}" title="Potencia neta en la batería de la tablet">${d.bw >= 0 ? '⬆ entran' : '⬇ salen'} ${String(Math.abs(d.bw)).replace('.', ',')} W</span>`);
-  else if (d.bwa != null) p.push(`<span title="La tablet da la corriente sin decir si entra o sale; se sabrá en unos minutos">⚡ ${String(d.bwa).replace('.', ',')} W (calculando si entra o sale)</span>`);
+  if (d.plug === 'USB de ordenador') p.push('<span style="color:var(--bad)" title="Carga lenta: 0,5 A como mucho">🔌 USB lento</span>');
+  if (d.bw == null && d.bwa != null) p.push(`<span title="La tablet da la corriente sin decir si entra o sale; se sabrá en unos minutos">⚡ ${String(d.bwa).replace('.', ',')} W (calculando si entra o sale)</span>`);
   if (d.tmp != null) p.push(`<span style="color:${d.tmp >= 45 ? 'var(--bad)' : d.tmp >= 40 ? 'var(--warn)' : 'inherit'}" title="Temperatura de la tablet">🌡 ${d.tmp} °C</span>`);
   if (d.sim) p.push(`<span class="warn">📵 ${esc(d.sim)}</span>`);
   else if (d.sig != null) p.push(`<span>${sigBars(d.sig)} ${esc(d.gen || '')}${d.op ? ' ' + esc(d.op) : ''}</span>`);
