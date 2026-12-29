@@ -205,7 +205,7 @@ body.con main .sub{font-size:calc(13px*var(--fs,1))}
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 78;
+const WEBV = 79;
 // Dentro de la app Android (Consola): la página va en la app y habla con el servidor del propio aparato, sin internet.
 const LOCAL = !!window.DeuhoLocal;
 (async () => { if (LOCAL) return; try {
@@ -320,6 +320,7 @@ function adminPage() {
     <p class="sub">La copia lleva las claves: guárdala solo en un sitio privado. Las actualizaciones de la app se confirman en la propia tablet.</p></div>`;
   h += `<div class="card"><h2>⚙ Funcionamiento</h2>
     <div class="fld"><label>Cargador DC-DC del alternador: corriente que da (A, 0 = no hay)</label>${admInp('general.altChargerA', g.altChargerA, 'inputmode="numeric"')}</div>
+    <div class="fld"><label>Cargador de 230 V de la autocaravana: corriente que da (A, 0 = no lo sé)</label>${admInp('general.mainsChargerA', g.mainsChargerA || 0, 'inputmode="numeric"')}${st && st.mainsMax ? `<div class="sub">Máximo medido parado: ${f(st.mainsMax, 1)} A (${ago(st.mainsMaxT)}). El cargador da algo más: lo que se consume en ese momento.</div>` : ''}</div>
     <div class="fld"><label>Comprobar reglas cada (segundos)</label>${admInp('general.ruleIntervalSec', g.ruleIntervalSec, 'inputmode="numeric"')}</div>
     <div class="fld"><label>Repetir la orden de las reglas cada (minutos, 0 = nunca)</label>${admInp('general.reassertMinutes', g.reassertMinutes, 'inputmode="numeric"')}</div>
     <div class="fld"><label>Al cerrar la app en la tablet</label><select data-af="general.stopOnClose">${opts([['false', 'Seguir vigilando 24 h (recomendado)'], ['true', 'Desconectar todo']], String(!!g.stopOnClose))}</select></div>
@@ -364,7 +365,7 @@ function bindAdmin() {
   document.querySelectorAll('[data-af]').forEach(el => {
     const ev = el.tagName === 'SELECT' ? 'onchange' : 'oninput';
     el[ev] = () => { let v = el.value; const k = el.dataset.af;
-      if (/(channels|altChargerA|ruleIntervalSec|reassertMinutes)$/.test(k)) v = parseInt(v) || 0;
+      if (/(channels|altChargerA|mainsChargerA|ruleIntervalSec|reassertMinutes)$/.test(k)) v = parseInt(v) || 0;
       else if (/capAh$/.test(k)) v = parseFloat(String(v).replace(',', '.')) || 0;
       else if (/stopOnClose$/.test(k)) v = v === 'true';
       admSet(k, v);
@@ -480,7 +481,7 @@ function summary() {
   { const p = pDevParts(); if (p && p.length) h += `<div class="card"><h2>📱 Tablet (servidor)</h2><div class="sub" style="font-size:15px;line-height:1.7">${p.join(' &nbsp;·&nbsp; ')}</div></div>`; }
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
   if (isAdmin()) h += `<button class="btn" id="toadm" style="width:100%;margin-bottom:8px">⚙ Ajustes del servidor (tablet)</button><button class="btn alt" id="diag" style="width:100%;margin-bottom:8px">🩺 Diagnóstico del servidor</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.78${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.79${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
   return h;
 }
 
@@ -1398,7 +1399,9 @@ function flowSvg() {
   flowExt = !!(b && net > 0.5);
   // Con el cargador DC-DC del alternador (Renogy 40 A): mientras carga da su corriente nominal, salvo con la batería casi llena
   // (entonces baja) o si entra más de lo que puede dar (será el cargador de 230 V): en esos casos, el consumo aprendido.
-  const altN = altCur();
+  // con el GPS se sabe si se circula (alternador) o se está parado (cargador de 230 V)
+  const sg = st.sun || {}; flowSrc = sg.moving === true ? 'alt' : sg.moving === false && sg.gps && sg.lat != null ? 'mains' : '';
+  const altN = flowSrc === 'mains' ? (st.mainsA || 0) : altCur();
   flowNom = false;
   if (b && net > 0.5 && altN > 0 && b.soc < 95 && net <= altN + 1) { extA = altN; useA = Math.max(0, solA + altN - batA); useEst = true; flowNom = true; }
   else if (b && net > 0.5) { const m = useMem(); if (m != null) { useA = m; useEst = true; } else useUnk = true; extA = net + useA; }
@@ -1441,8 +1444,8 @@ function flowSvg() {
   const sx = Math.round(Math.max(R0 + 34, 32 * fs + 14)), ex = sx + R0 + 10;
   g += line(`M${ex},${by} L${cx - 9},${by}`, GIN, extA) + arw(Math.round((ex + cx) / 2), by, 1, 0, GIN, extA);
   const pre = useEst ? '≈' : useUnk ? '≥' : '';
-  g += ampB ? node(sx, by, 'van', 'var(--s1)', act(extA), fs > 1.1 || nr ? 'Alternador' : 'Alternador · 230V', `${pre}${f(extA, 1)}${un('A')}`, extA ? `${pre}${f(extA * V, 0)} W${flowNom ? ' · nominal' : ''}` : 'parado')
-    : node(sx, by, 'van', 'var(--s1)', act(extA), fs > 1.1 || nr ? 'Alternador' : 'Alternador · 230V', `${pre}${f(extA * V, 0)}${un('W')}`, extA ? `${f(extA, 1)} A${flowNom ? ' nominal' : ''}` : 'parado');
+  g += ampB ? node(sx, by, 'van', 'var(--s1)', act(extA), fLbl(fs > 1.1 || nr), `${pre}${f(extA, 1)}${un('A')}`, extA ? `${pre}${f(extA * V, 0)} W${flowNom ? ' · nominal' : ''}` : flowSrc === 'mains' ? 'sin carga' : 'parado')
+    : node(sx, by, 'van', 'var(--s1)', act(extA), fLbl(fs > 1.1 || nr), `${pre}${f(extA * V, 0)}${un('W')}`, extA ? `${f(extA, 1)} A${flowNom ? ' nominal' : ''}` : flowSrc === 'mains' ? 'sin carga' : 'parado');
   g += line(`M${cx + 9},${by} L${W - ex},${by}`, GOUT, useA) + arw(Math.round((cx + W - ex) / 2), by, 1, 0, GOUT, useA);
   g += ampB ? node(W - sx, by, 'home', 'var(--use)', act(useA), 'Consumo', useUnk ? '?' : `${useEst ? '≈' : ''}${f(useA, 1)}${un('A')}`, useUnk ? 'sin medir aún' : `${useEst ? '≈' : ''}${f(useA * V, 0)} W${useEst ? ' · aprox.' : ''}`)
     : node(W - sx, by, 'home', 'var(--use)', act(useA), 'Consumo', useUnk ? '?' : `${useEst ? '≈' : ''}${f(useA * V, 0)}${un('W')}`, useUnk ? 'sin medir aún' : `${f(useA, 1)} A${useEst ? ' · aprox.' : ''}`);
@@ -1462,6 +1465,8 @@ function flowSvg() {
 }
 // memoria del consumo medido sin alternador (media suave; vale durante 12 h)
 let flowExt = false, flowNom = false;
+let flowSrc = '';
+const fLbl = short => flowSrc === 'mains' ? 'Cargador 230V' : flowSrc === 'alt' ? 'Alternador' : short ? 'Alternador' : 'Alternador · 230V';
 const altCur = () => st && st.altA != null ? st.altA : 38;
 function useMem() { try { const m = JSON.parse(localStorage.getItem('deuho_use') || 'null'); return m && Date.now() - m.t < 43200000 ? m.a : null; } catch (e) { return null; } }
 function useLearn(a) { try { const m = JSON.parse(localStorage.getItem('deuho_use') || 'null'); const ok = m && Date.now() - m.t < 7200000;
@@ -1558,7 +1563,7 @@ function conEditor() {
   h += `<div class="sub" style="margin:14px 0 6px">Tamaño de letra general (todo a la vez, también la hora)</div><div class="seg">${fb(1, 'Normal')}${fb(1.2, 'Grande')}${fb(1.4, 'Muy grande')}${fb(1.6, 'Enorme')}</div>`;
   const fl = !!conCfg.flowLite;
   h += `<div class="sub" style="margin:14px 0 6px">Diagrama de energía</div><div class="seg"><button class="btn ${fl ? 'alt' : ''}" data-cfl="0">Con amperios y voltios</button><button class="btn ${fl ? '' : 'alt'}" data-cfl="1">Solo vatios y %</button></div>${fl ? '' : `<div class="seg"><button class="btn ${conCfg.flowBig === 'W' ? 'alt' : ''}" data-cfb="A">Amperios en grande</button><button class="btn ${conCfg.flowBig === 'W' ? '' : 'alt'}" data-cfb="W">Vatios en grande</button></div>`}<div class="seg"><button class="btn ${conCfg.flowSun === false ? 'alt' : ''}" data-cfs="1">🧭 Brújula del sol en la esquina</button><button class="btn ${conCfg.flowSun === false ? '' : 'alt'}" data-cfs="0">Sin brújula</button></div><div class="sub">«Solo vatios y %» quita la línea de amperios y voltios y deja más sitio para que los vatios y el % se vean mayores.</div>`;
-  h += `<div class="sub" style="margin:14px 0 6px">Cargador DC-DC del alternador: <b style="color:var(--ink)">${altCur() ? altCur() + ' A' : 'no indicado'}</b></div><div class="sub">Se cambia en la tablet (Ajustes → Funcionamiento) o, con código de administrador, en ⚙ Ajustes del servidor. Sirve para calcular el consumo al circular (0 = usar el último consumo medido parado).</div>`;
+  h += `<div class="sub" style="margin:14px 0 6px">Cargador DC-DC del alternador: <b style="color:var(--ink)">${altCur() ? altCur() + ' A' : 'no indicado'}</b></div><div class="sub">Cargador de 230 V: <b style="color:var(--ink)">${st.mainsA ? st.mainsA + ' A' : 'no indicado'}</b>${st.mainsMax ? ` · máximo medido parado ${f(st.mainsMax, 1)} A` : ''}</div><div class="sub">Se cambia en la tablet (Ajustes → Funcionamiento) o, con código de administrador, en ⚙ Ajustes del servidor. Sirve para calcular el consumo al circular (0 = usar el último consumo medido parado).</div>`;
   const rb = conCfg.relBottom === true;
   h += `<div class="sub" style="margin:14px 0 6px">Relés</div><div class="seg"><button class="btn ${rb ? 'alt' : ''}" data-crb="0">Abajo a la derecha</button><button class="btn ${rb ? '' : 'alt'}" data-crb="1">Abajo, a todo el ancho</button></div>`;
   const ft = conCfg.fit !== false;
