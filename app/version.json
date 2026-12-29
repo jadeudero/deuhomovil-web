@@ -1,7 +1,7 @@
 {
- "code": 73,
- "name": "0.73",
+ "code": 74,
+ "name": "0.74",
  "file": "Deuhomovil.apk",
- "sha256": "a0cfaea9ebec67b04d8c077c3a2846499bb51dbed49f3ef6a7c1e93e02752882",
- "notes": "Avisa si la tablet se descarga aunque esté enchufada o si está baja sin cargar."
+ "sha256": "a693ecf1dac33332167fcb4d26d124d5fdaf0ef8fb778a1e727774ef9bce50b6",
+ "notes": "Muestra la potencia que entra o sale de la batería de la tablet y lo que ofrece el cargador."
 }
