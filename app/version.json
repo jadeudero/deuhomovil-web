@@ -1,7 +1,7 @@
 {
- "code": 72,
- "name": "0.72",
+ "code": 73,
+ "name": "0.73",
  "file": "Deuhomovil.apk",
- "sha256": "a4ada8ff9af86669ff0215f270b32d3082c1bde0ac4e64f7e671179837a8d631",
- "notes": "El diagnóstico muestra el motivo de arranque que da Android tras un reinicio."
+ "sha256": "a0cfaea9ebec67b04d8c077c3a2846499bb51dbed49f3ef6a7c1e93e02752882",
+ "notes": "Avisa si la tablet se descarga aunque esté enchufada o si está baja sin cargar."
 }
