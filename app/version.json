@@ -1,7 +1,7 @@
 {
- "code": 74,
- "name": "0.74",
+ "code": 75,
+ "name": "0.75",
  "file": "Deuhomovil.apk",
- "sha256": "a693ecf1dac33332167fcb4d26d124d5fdaf0ef8fb778a1e727774ef9bce50b6",
- "notes": "Muestra la potencia que entra o sale de la batería de la tablet y lo que ofrece el cargador."
+ "sha256": "1f0f177d46dba5ba849c4406fcdb0cd44e33e96f8891ba914190d1b8ad2059e3",
+ "notes": "Distingue alternador y cargador de 230 V con el GPS y mide cuánto da el cargador."
 }
