@@ -1,7 +1,7 @@
 {
- "code": 77,
- "name": "0.77",
+ "code": 78,
+ "name": "0.78",
  "file": "Deuhomovil.apk",
- "sha256": "612850869286fc5586b9d0fdba6085fa3eac4b902d060443cf7e481b1af6b6f8",
- "notes": "Avisa si la tablet carga como «USB de ordenador» (lento) y corrige el sentido de su carga."
+ "sha256": "0e90d927992199bb0d8c458188f6015df95dda5ffd07df8b11dc3e5a51ef404a",
+ "notes": "Lectura de la carga de la tablet más fiable."
 }
