@@ -1,7 +1,7 @@
 {
- "code": 71,
- "name": "0.71",
+ "code": 72,
+ "name": "0.72",
  "file": "Deuhomovil.apk",
- "sha256": "6d12fb5da5ada76f69dab5a841c68695a552bebe51ff425a84322968db74ac96",
- "notes": "Reglas por valor con franja horaria (por ejemplo, un rango de noche y otro de día)."
+ "sha256": "a4ada8ff9af86669ff0215f270b32d3082c1bde0ac4e64f7e671179837a8d631",
+ "notes": "El diagnóstico muestra el motivo de arranque que da Android tras un reinicio."
 }
