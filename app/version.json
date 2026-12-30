@@ -1,7 +1,7 @@
 {
- "code": 78,
- "name": "0.78",
+ "code": 79,
+ "name": "0.79",
  "file": "Deuhomovil.apk",
- "sha256": "0e90d927992199bb0d8c458188f6015df95dda5ffd07df8b11dc3e5a51ef404a",
- "notes": "Lectura de la carga de la tablet más fiable."
+ "sha256": "04c50f2f57c36faeb71137ce0677a0b98e16f42bfbe62f6abb35879f2eaa9e6d",
+ "notes": "Apagado de la pantalla de la consola también de día (configurable)."
 }
