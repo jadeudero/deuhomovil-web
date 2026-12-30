@@ -205,7 +205,7 @@ body.con main .sub{font-size:calc(13px*var(--fs,1))}
 </script>
 <script>
 // ---- auto-actualización: el iPhone guarda la web antigua; si hay una versión nueva, se recarga sola ----
-const WEBV = 81;
+const WEBV = 82;
 // Dentro de la app Android (Consola): la página va en la app y habla con el servidor del propio aparato, sin internet.
 const LOCAL = !!window.DeuhoLocal;
 (async () => { if (LOCAL) return; try {
@@ -481,7 +481,7 @@ function summary() {
   { const p = pDevParts(); if (p && p.length) h += `<div class="card"><h2>📱 Tablet (servidor)</h2><div class="sub" style="font-size:15px;line-height:1.7">${p.join(' &nbsp;·&nbsp; ')}</div></div>`; }
   h += `<button class="btn" id="toman" style="width:100%;margin-bottom:12px">📚 Manuales de los equipos</button>`;
   if (isAdmin()) h += `<button class="btn" id="toadm" style="width:100%;margin-bottom:8px">⚙ Ajustes del servidor (tablet)</button><button class="btn alt" id="diag" style="width:100%;margin-bottom:8px">🩺 Diagnóstico del servidor</button>`;
-  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.81${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
+  h += `<button class="btn alt" id="reset" style="width:100%">Cambiar código de acceso</button><div class="sub" style="text-align:center;margin-top:10px">Versión web 0.82${st.appV ? ` · servidor (app) ${esc(st.appV)}` : ''}</div>`;
   return h;
 }
 
@@ -1574,19 +1574,29 @@ function conEditor() {
   h += `<div class="sub" style="margin:14px 0 6px">🌙 Pantalla apagada de noche</div><div class="seg"><button class="btn ${ng.on ? '' : 'alt'}" data-cno="1">Sí</button><button class="btn ${ng.on ? 'alt' : ''}" data-cno="0">No</button></div>
     ${ng.on ? `<div class="cfgl" style="gap:10px;flex-wrap:wrap">De <input type="time" data-cnt="a" value="${ng.a}"> a <input type="time" data-cnt="b" value="${ng.b}"></div><div class="sub" style="margin:6px 0">Al tocarla se enciende durante:</div><div class="seg">${wb(1)}${wb(2)}${wb(5)}</div>` : ''}
     <div class="sub">En esas horas la consola se queda en negro con el brillo al mínimo, pero la tablet y el servidor siguen funcionando. Toca la pantalla para verla; se vuelve a apagar sola.${LOCAL ? '' : ' Solo se aplica en la tablet.'}</div>`;
+  const db = (v, t) => `<button class="btn ${ng.dm === v ? '' : 'alt'}" data-cnd="${v}">${t}</button>`;
+  h += `<div class="sub" style="margin:14px 0 6px">☀️ De día: apagar la pantalla si no se toca durante</div><div class="seg">${db(0, 'Nunca')}${db(2, '2 min')}${db(5, '5 min')}</div><div class="seg">${db(10, '10 min')}${db(15, '15 min')}</div>
+    ${ng.dm ? `<div class="seg"><button class="btn ${ng.drv ? '' : 'alt'}" data-cndrv="1">🚐 Encendida mientras se circula</button><button class="btn ${ng.av ? '' : 'alt'}" data-cnav="1">⚠ Encender si hay un aviso nuevo</button></div>` : ''}
+    <div class="sub">Ahorra mucha batería de la tablet. Se enciende al tocarla${(() => { try { return LOCAL && DeuhoLocal.hasProx && DeuhoLocal.hasProx() ? ' o al pasar la mano por delante (tiene sensor de proximidad)' : ''; } catch (e) { return ''; } })()}.</div>`;
   return h + `<button class="btn" id="cdone" style="width:100%;margin-top:12px">Hecho</button></div>`;
 }
 // ---- Pantalla apagada de noche (solo en la consola de la tablet) ----
-function nightCfg() { const n = conCfg.night || {}; return { on: n.on !== undefined ? n.on : LOCAL, a: n.a || '01:00', b: n.b || '08:00', w: n.w || 2 }; }
-let nightWake = 0, nightOn = null;
+function nightCfg() { const n = conCfg.night || {}; return { on: n.on !== undefined ? n.on : LOCAL, a: n.a || '01:00', b: n.b || '08:00', w: n.w || 2,
+  dm: n.dm !== undefined ? n.dm : (LOCAL ? 5 : 0), drv: n.drv !== false, av: n.av !== false }; }
+let nightWake = 0, nightOn = null, lastTouch = Date.now(), lastAvN = 0;
+// despertar la consola: toque, mano delante (sensor de proximidad) o aviso nuevo
+window.__dhmWake = () => { lastTouch = Date.now(); nightWake = Date.now() + nightCfg().w * 60000; nightTick(); };
 function nightIn(n) { const m = x => { const [h, mi] = x.split(':').map(Number); return h * 60 + mi; }, d = new Date(), t = d.getHours() * 60 + d.getMinutes(), a = m(n.a), b = m(n.b);
   return a === b ? false : a < b ? t >= a && t < b : t >= a || t < b; }
 function nightTick() {
-  const n = nightCfg(), win = LOCAL && n.on && tab === 8 && nightIn(n), act = win && Date.now() > nightWake;
+  const n = nightCfg(), now = Date.now();
+  if (st && n.av) { const k = avMsgs().length; if (k > lastAvN) { lastTouch = now; nightWake = now + n.w * 60000; } lastAvN = k; }
+  const night = n.on && nightIn(n), driving = n.drv && st && st.sun && st.sun.moving === true;
+  const act = LOCAL && tab === 8 && (night ? now > nightWake : n.dm > 0 && !driving && now - lastTouch > n.dm * 60000);
   let ov = document.getElementById('nightov');
   if (act) {
     if (!ov) { ov = document.createElement('div'); ov.id = 'nightov'; ov.style.cssText = 'position:fixed;inset:0;background:#000;z-index:99999;cursor:pointer'; document.body.appendChild(ov);
-      ov.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); nightWake = Date.now() + nightCfg().w * 60000; nightTick(); }, true); }
+      ov.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); window.__dhmWake(); }, true); }
     const d = new Date(), tt = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
     const k = d.getMinutes() % 6;   // se mueve un poco cada minuto
     ov.innerHTML = `<div style="position:absolute;left:${10 + k * 12}%;top:${15 + (k % 3) * 25}%;color:#262626;font:600 28px system-ui">${tt}<div style="font-size:13px;font-weight:400">Toca para ver la consola</div></div>`;
@@ -1596,7 +1606,7 @@ function nightTick() {
 }
 setInterval(nightTick, 5000);
 // cualquier toque durante la franja alarga el tiempo encendida
-document.addEventListener('pointerdown', () => { const n = nightCfg(); if (LOCAL && n.on && tab === 8 && nightIn(n) && Date.now() <= nightWake) nightWake = Date.now() + n.w * 60000; }, true);
+document.addEventListener('pointerdown', () => { const n = nightCfg(); lastTouch = Date.now(); if (LOCAL && n.on && tab === 8 && nightIn(n) && Date.now() <= nightWake) nightWake = Date.now() + n.w * 60000; }, true);
 function consolePage() {
   const av = LOCAL ? DeuhoLocal.version() : (st && st.appV) || '';
   let h = `<div class="ctop"><div class="clk" id="pclock">${pClock()}</div><div class="dt">${pDate()}<small id="pconn">${pConn()}</small>${pDev()}<small>Deuhomovil ${av ? 'app ' + esc(av) + ' · ' : ''}web ${(WEBV / 100).toFixed(2)}${LOCAL ? ` <span id="pver" style="display:inline-block;margin-left:6px;padding:1px 8px;border:1px solid currentColor;border-radius:10px;cursor:pointer;opacity:.85">🔄 Comprobar versión nueva</span>` : ''}</small></div>
@@ -1723,6 +1733,9 @@ function bindConsole() {
   const nset = p => { conCfg.night = Object.assign(nightCfg(), p); conSave(); render(); nightTick(); };
   document.querySelectorAll('[data-cno]').forEach(el => el.onclick = () => nset({ on: el.dataset.cno === '1' }));
   document.querySelectorAll('[data-cnw]').forEach(el => el.onclick = () => nset({ w: +el.dataset.cnw }));
+  document.querySelectorAll('[data-cnd]').forEach(el => el.onclick = () => nset({ dm: +el.dataset.cnd }));
+  document.querySelectorAll('[data-cndrv]').forEach(el => el.onclick = () => nset({ drv: !nightCfg().drv }));
+  document.querySelectorAll('[data-cnav]').forEach(el => el.onclick = () => nset({ av: !nightCfg().av }));
   document.querySelectorAll('[data-cnt]').forEach(el => el.onchange = () => { if (/^\d\d:\d\d$/.test(el.value)) nset({ [el.dataset.cnt]: el.value }); });
   document.querySelectorAll('[data-crb]').forEach(el => el.onclick = () => { conCfg.relBottom = el.dataset.crb === '1'; conSave(); render(); });
   const mv = (i, d) => { const o = conCfg.order, j = i + d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; conSave(); render(); };
