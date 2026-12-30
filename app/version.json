@@ -1,7 +1,7 @@
 {
- "code": 79,
- "name": "0.79",
+ "code": 80,
+ "name": "0.80",
  "file": "Deuhomovil.apk",
- "sha256": "04c50f2f57c36faeb71137ce0677a0b98e16f42bfbe62f6abb35879f2eaa9e6d",
- "notes": "Apagado de la pantalla de la consola también de día (configurable)."
+ "sha256": "dc0f51efb267682ec0ed658462dfd4fd3548e017d78170320566bde6b9b4063d",
+ "notes": "El servidor arranca solo siempre al encender la tablet; opción de abrir también la consola."
 }
